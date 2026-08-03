@@ -1,0 +1,90 @@
+# Phase 0: Foundations
+
+**Gate:** `pnpm build lint test` passes in CI, demo-buggy runs locally, and its bug answer key is committed.
+
+---
+
+### HW-001 · Monorepo scaffold
+**Size:** M · **Depends on:** — · **Status:** todo
+
+Everything else lands in this structure.
+
+**Scope**
+- pnpm workspaces + Turborepo with `build`, `dev`, `lint`, `test`, `typecheck` pipelines
+- Empty packages from the target layout in PLAN.md, each with a `package.json` and `src/index.ts`
+- `packages/config`: shared `tsconfig` (strict, `noUncheckedIndexedAccess`), ESLint flat config, Prettier
+- Node version pinned via `.nvmrc` and `engines`
+
+**Acceptance**
+- [ ] `pnpm install && pnpm build lint typecheck test` passes from a clean clone
+- [ ] Packages import each other by workspace name (`@hallway/shared`)
+
+### HW-002 · CI
+**Size:** S · **Depends on:** HW-001 · **Status:** todo
+
+**Scope**
+- GitHub Actions workflow: install with cache, then `build lint typecheck test` on every push and pull request
+- Turborepo caching in CI
+
+**Acceptance**
+- [ ] A pull request with a type error fails CI
+- [ ] A clean pull request passes in under 3 minutes
+
+### HW-003 · Shared schemas
+**Size:** M · **Depends on:** HW-001 · **Status:** todo
+
+One source of truth for the core shapes. The agent, database and UI all build on these.
+
+**Scope**
+- `packages/shared`: Zod schemas plus inferred types for `Persona`, `PersonaConstraints` (viewport, network, locale, inputMode), `RunConfig` (url, goal, allowlist, limits), `Step`, `Issue` (severity `blocker|major|minor|nit`, category `functional|usability|accessibility|visual|copy|performance`), `PersonaOutcome`, `Report`
+- Unit tests for parsing valid and invalid examples
+
+**Acceptance**
+- [ ] Every schema has a valid and an invalid fixture under test
+- [ ] Types are exported and used by at least one other package (stubs are fine)
+
+### HW-004 · demo-buggy app
+**Size:** L · **Depends on:** HW-001 · **Status:** todo
+
+Our test bench. Without it, we can't tell whether a change made Hallway better.
+
+**Scope**
+- `apps/demo-buggy`: a tiny Next.js app called "Tasklet", with landing → sign up → onboarding → dashboard → create a task → settings
+- In-memory or SQLite storage, a seed user, and no external services
+- Bugs can be turned off: a `?clean=1` flag or `BUGS=off` env var serves a bug-free version. It's used to measure false positives.
+
+**Acceptance**
+- [ ] `pnpm --filter demo-buggy dev` serves the full flow on `localhost:4100`
+- [ ] The clean mode really is clean when walked by hand
+
+### HW-005 · Plant the bugs + answer key
+**Size:** M · **Depends on:** HW-004 · **Status:** todo
+
+**Scope**
+Plant at least 10 bugs across categories, each behind its own flag. Starting list:
+1. Sign-up button only responds to a double-click (functional)
+2. Password rules are shown only *after* a failed submit (usability)
+3. Form error is rendered off-screen on mobile (visual, mobile only)
+4. Modal can't be closed with Esc and traps keyboard focus (accessibility)
+5. Icon-only "delete" button has no accessible name (accessibility)
+6. "Save" label actually discards changes (copy, misleading)
+7. Create-task CTA sits below the fold at 375px with no hint to scroll (visual, mobile)
+8. Date field rejects the non-US format with no explanation (usability, locale)
+9. Dashboard spinner never resolves on slow 3G (performance)
+10. Settings link 404s from the onboarding screen (functional)
+- `apps/demo-buggy/BUGS.md` + `bugs.json`: id, title, category, severity, which personas *should* hit it, and how to reproduce it
+
+**Acceptance**
+- [ ] Every bug reproduces by hand following its steps
+- [ ] `bugs.json` validates against a schema in `packages/shared`
+
+### HW-006 · Dev ergonomics
+**Size:** S · **Depends on:** HW-001 · **Status:** todo
+
+**Scope**
+- `.env.example` with `ANTHROPIC_API_KEY` and placeholders for later phases
+- `CONTRIBUTING.md`: how to run things, the ticket workflow, commit style
+- husky + lint-staged
+
+**Acceptance**
+- [ ] A fresh clone can follow CONTRIBUTING.md to a running demo-buggy in under 5 minutes

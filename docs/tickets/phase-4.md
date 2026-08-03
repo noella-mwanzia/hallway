@@ -1,0 +1,88 @@
+# Phase 4: Dashboard
+
+**Gate:** someone who has never seen Hallway can start a run from the UI, watch it, and open an issue's replay without touching the CLI.
+
+---
+
+### HW-401 · Live view: Browserbase decision
+**Size:** M · **Depends on:** HW-101 · **Status:** todo
+
+Decides open question 2.
+
+**Scope**
+- Spike a `BrowserbaseSession` behind the existing `BrowserSession` interface. Compare it with self-hosted streaming (CDP screencast frames over SSE) on cost, latency and effort.
+- Check current Browserbase pricing and limits (third-party reports conflict)
+- Record the decision in DECISIONS.md
+
+**Acceptance**
+- [ ] A decision with a cost estimate for 100 runs/month
+
+### HW-402 · Next.js app shell
+**Size:** M · **Depends on:** HW-301 · **Status:** todo
+
+**Scope**
+- `apps/web`: Next.js App Router, Tailwind, shadcn/ui, light/dark mode
+- Pages: Runs list, New run, Run detail, Issue detail, Personas
+- Server-side data access through `packages/db`
+
+**Acceptance**
+- [ ] The seeded example run renders on every page
+
+### HW-403 · New run flow
+**Size:** M · **Depends on:** HW-402, HW-304 · **Status:** todo
+
+**Scope**
+- A form for URL, goal, allowlist (pre-filled from the URL's domain), cast picker with persona cards, limits and an estimated cost
+- Submitting starts `run.orchestrate`
+
+**Acceptance**
+- [ ] Starting a run from the UI shows the same result as starting it from the CLI
+
+### HW-404 · Live run view
+**Size:** L · **Depends on:** HW-403, HW-401 · **Status:** todo
+
+**Scope**
+- A grid of persona tiles: live browser (per HW-401), current step, a "thought" line, issues so far, status
+- Realtime updates (Trigger.dev realtime or SSE)
+- Click a tile to expand it into a full step feed
+
+**Acceptance**
+- [ ] Watching a 5-persona run, every tile updates within 2 seconds of each step
+
+### HW-405 · Report page
+**Size:** M · **Depends on:** HW-305, HW-402 · **Status:** todo
+
+**Scope**
+- Summary, issues ranked by severity, filters (persona, category, severity), and the per-persona outcome table
+- Each issue shows its evidence: screenshot, the persona's words, which personas hit it
+
+**Acceptance**
+- [ ] Every issue on the page links to at least one step
+
+### HW-406 · Step replay
+**Size:** M · **Depends on:** HW-405 · **Status:** todo
+
+**Scope**
+- Issue → replay view: a step timeline with screenshots and a video jump to the timestamp, plus a link to download the Playwright trace
+- Keyboard ←/→ to step through
+
+**Acceptance**
+- [ ] From any issue, two clicks reach the exact moment it happened
+
+### HW-407 · Persona editor
+**Size:** S · **Depends on:** HW-203, HW-402 · **Status:** todo
+
+**Scope**
+- View the built-in personas, and create or edit custom ones with live checks against the shared schema
+
+**Acceptance**
+- [ ] A custom persona created in the UI can be used in a run
+
+### HW-408 · First-user test
+**Size:** S · **Depends on:** HW-406 · **Status:** todo
+
+**Scope**
+- Two people who have never seen Hallway try the gate task while we watch, without help. Log where they got stuck. (Yes, hallway-test Hallway, and run Hallway on itself too.)
+
+**Acceptance**
+- [ ] The gate is met, and any blockers found are fixed or ticketed

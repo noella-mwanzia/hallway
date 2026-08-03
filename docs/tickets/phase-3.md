@@ -1,0 +1,85 @@
+# Phase 3: A cast in parallel
+
+**Gate:** a 5-persona run on Trigger.dev finishes in under 10 minutes. Steps and issues are in Postgres, artifacts are in R2, and the synthesized report merges duplicate issues across personas.
+
+---
+
+### HW-301 · Database schema
+**Size:** M · **Depends on:** HW-003 · **Status:** todo
+
+Unblocks Phase 4, so land it first.
+
+**Scope**
+- `packages/db`: Drizzle schema for `runs`, `personas`, `steps`, `issues`, `apps` (target app + allowlist), migrations, typed client
+- Neon for hosted, docker-compose Postgres for local
+- Seed script with one finished example run
+
+**Acceptance**
+- [ ] `pnpm db:migrate && pnpm db:seed` works locally and against Neon
+- [ ] Row types come from the Drizzle schema, and saved JSON fields are checked against the shared schemas when written
+
+### HW-302 · Artifact storage
+**Size:** S · **Depends on:** HW-106 · **Status:** todo
+
+**Scope**
+- `ArtifactStore` interface with `LocalFs` and `R2` implementations, plus signed URLs for reading
+- The agent writes screenshots, traces and video through the store
+
+**Acceptance**
+- [ ] The same run works with either store, chosen by env
+
+### HW-303 · Persist agent output
+**Size:** M · **Depends on:** HW-301, HW-302 · **Status:** todo
+
+**Scope**
+- `RunRecorder` interface. The JSONL recorder (Phase 1) and the Postgres recorder both implement it.
+- Steps are written as they happen, not at the end, so the UI can follow along live
+
+**Acceptance**
+- [ ] Killing a persona mid-run leaves a consistent partial record with status `failed`
+
+### HW-304 · Trigger.dev tasks
+**Size:** L · **Depends on:** HW-303 · **Status:** todo
+
+**Scope**
+- `packages/jobs`:
+  - `run.orchestrate` fans out `persona.run` for each cast member, with a concurrency limit
+  - when all personas finish, it starts `run.synthesize`
+- Playwright build extension, `maxDuration` set from the persona limits, retries only for infrastructure failures (never for "the agent gave up")
+- Run and persona statuses update in Postgres
+
+**Acceptance**
+- [ ] A 5-persona run on deployed Trigger.dev completes and is recorded
+- [ ] One persona crashing doesn't fail the whole run
+
+### HW-305 · Report synthesizer
+**Size:** M · **Depends on:** HW-304 · **Status:** todo
+
+**Scope**
+- One model call with structured output (`Report` schema):
+  - merges duplicate issues across personas
+  - ranks them by severity × how many personas hit it
+  - writes a one-paragraph summary and a per-persona outcome table
+- Every merged issue keeps links to its source issues and steps
+
+**Acceptance**
+- [ ] On demo-buggy, the same bug found by 3 personas shows up once, with 3 pieces of evidence
+- [ ] The eval (HW-202) scores the synthesized report too, not just the raw issues
+
+### HW-306 · CLI targets the cloud
+**Size:** S · **Depends on:** HW-304 · **Status:** todo
+
+**Scope**
+- `hallway run --cast default --remote` starts an orchestrated run and follows its progress
+
+**Acceptance**
+- [ ] Same terminal experience as a local run
+
+### HW-307 · Phase 3 load check
+**Size:** S · **Depends on:** HW-305 · **Status:** todo
+
+**Scope**
+- Time and cost a 5-persona and a 10-persona run. Note the bottlenecks.
+
+**Acceptance**
+- [ ] The gate numbers are met and recorded in `evals/`

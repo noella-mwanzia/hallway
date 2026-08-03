@@ -6,6 +6,24 @@ You give Hallway a URL, a goal, and a cast of personas. It runs each persona in 
 
 **The core bet:** a few cheap, varied, impatient AI users catch a large share of the issues a human usability session would catch, in minutes instead of weeks, and you can re-run them on every deploy.
 
+## Target layout
+
+```
+hallway/
+  apps/
+    web/          Next.js dashboard: start runs, watch personas live, read reports
+    demo-buggy/   Small app with planted, documented bugs: our test bench
+  packages/
+    agent/        Persona agent: Claude tool loop driving a Playwright browser
+    cli/          `hallway` command: run personas locally, score against the bench
+    db/           Drizzle schema + client (Postgres)
+    jobs/         Trigger.dev tasks: orchestrate, persona.run, synthesize
+    shared/       Zod schemas + types (Persona, Step, Issue, Report)
+    config/       Shared tsconfig, eslint, prettier
+```
+
+Tooling: pnpm workspaces + Turborepo, TypeScript strict, Zod, Vitest, Playwright, `@anthropic-ai/sdk`.
+
 ## How it works
 
 ```
@@ -25,8 +43,6 @@ Next.js dashboard ──creates Run──▶ Postgres
 
 The core loop: `observe → think → act`, until it finishes, gives up, or hits its step limit.
 
-**Tools** (Zod schemas, `strict: true`):
-
 | Tool | Does |
 |---|---|
 | `snapshot()` | Returns the page's accessibility tree, with a short ref ID on each interactive element |
@@ -36,19 +52,16 @@ The core loop: `observe → think → act`, until it finishes, gives up, or hits
 | `report_issue({severity, category, title, detail, ref?})` | Records a problem with the current step and screenshot attached |
 | `finish({outcome, reason})` | `succeeded` / `gave_up` / `blocked` |
 
-**What a persona is:**
-- Prose personality: who they are, how they read, how patient they are
-- Constraints the browser enforces: viewport, network speed, locale, input mode (`mouse` / `keyboard_only`)
-- A frustration rule, e.g. "give up after 3 failed attempts at the same thing". Giving up counts as a finding.
+**What a persona is:** a prose personality, plus constraints the browser enforces (viewport, network speed, locale, input mode), plus a frustration rule. Giving up counts as a finding.
 
 **Claude API details:**
-- The default model (`DEFAULT_MODEL` in `packages/agent`) with `effort` set explicitly (the default is `medium`). Try Sonnet 5.5 on persona runs once the test bench exists.
-- `tool_choice: auto` only: this model rejects forced tool calls. The prompt tells it to end with `finish`.
-- Prompt order for caching: tools, then the system prompt, then the persona, then the add-only history. Never edit earlier turns.
-- Server-side refusal fallback on (`fallbacks: "default"`).
-- The synthesizer returns a fixed JSON schema (structured outputs, typed with Zod).
+- The default model (`DEFAULT_MODEL`) with `effort` set explicitly
+- `tool_choice: auto` only, with `strict: true` tools
+- Add-only history in cache-friendly order
+- Refusal fallback on (`fallbacks: "default"`)
+- Structured outputs for the report
 
-### Data model (`packages/db`)
+### Data model
 
 ```
 Run      id, url, goal, status, created_at, report_json
@@ -57,53 +70,81 @@ Step     id, persona_id, idx, tool, input_json, result_summary, screenshot_key, 
 Issue    id, persona_id, step_id, severity, category, title, detail
 ```
 
-### Safety
+### Safety rules (they apply in every phase)
 
 - **Domain allowlist:** agents can't leave the target app.
-- **Test accounts only:** credentials are set per run and never shown to the model in plain text where we can avoid it.
+- **Test accounts only.**
 - **Payment and checkout URLs blocked** by default.
-- **Hard limits per persona:** max steps, max tokens (`task_budget`), and max wall-clock time.
+- **Hard limits per persona:** max steps, `task_budget`, and max wall-clock time.
 
-## Milestones
+---
 
-### M0: Foundations ← next
-- [ ] pnpm + Turborepo monorepo, TypeScript strict, ESLint/Prettier, Vitest
-- [ ] `packages/shared`: Zod schemas for Persona, Step, Issue, Report
-- [ ] `apps/demo-buggy`: a tiny app (sign-up → dashboard → create an item) with about 10 **planted, documented bugs**. Examples: a button that only works on double-click, a form error that's hidden off-screen, a modal you can't escape with the keyboard, a mobile layout where the CTA sits under the fold, a misleading label.
-- [ ] `demo-buggy/BUGS.md`: the answer key
+## Phases
 
-### M1: One persona from the command line
-- [ ] `packages/agent`: Playwright browser + the tools above + Claude tool loop
-- [ ] Step log written to JSONL, plus screenshots and a Playwright trace saved locally
-- [ ] `pnpm hallway run --url … --goal … --persona impatient-mobile`
-- [ ] Output: `issues.json` and a terminal summary
-- [ ] **Eval:** run 3 personas against demo-buggy and score recall (planted bugs found / total) and precision. Log cost per persona.
+Each phase has a goal and a **Done when** gate. Tickets live in [`docs/tickets/`](tickets/), one file per phase. Ticket IDs are `HW-<phase><nn>`, e.g. `HW-103`.
 
-### M2: A cast, in parallel
-- [ ] Persona library (about 6 built-in personas) + a custom persona format
-- [ ] Orchestrator fan-out (Trigger.dev), concurrency limits, retries
-- [ ] Synthesizer: merge duplicate issues across personas, rank them, structured report
-- [ ] Postgres + R2 storage
+### Phase 0: Foundations (~3 days)
+Set up the monorepo and the planted-bug test bench, so every later change can be measured.
+**Done when:** `pnpm build lint test` passes in CI, demo-buggy runs locally, and its bug answer key is committed.
+→ [tickets/phase-0.md](tickets/phase-0.md)
 
-### M3: Dashboard
-- [ ] Next.js app: create a run, live grid of personas (Browserbase live view), report page
-- [ ] Click an issue → jump to that step's screenshot or replay
+### Phase 1: One persona from the command line (~1 week)
+A single persona drives a real browser through demo-buggy and writes down issues with evidence.
+**Done when:** `pnpm hallway run --persona <p> --url <u> --goal <g>` completes against demo-buggy and writes `issues.json`, a step log, screenshots and a Playwright trace. It also respects the allowlist and all limits.
+→ [tickets/phase-1.md](tickets/phase-1.md)
 
-### M4: In your workflow
-- [ ] Regression mode: re-run the same cast and show only *new* issues
-- [ ] Export issues to GitHub
-- [ ] CI: run on pull-request preview URLs
+### Phase 2: Test bench and persona quality (~1 week)
+Turn "it seems to work" into numbers, then raise the numbers.
+**Done when:** `pnpm hallway eval` scores recall, precision and cost per persona against the answer key. The built-in cast reaches **≥ 60% recall and ≥ 80% precision** on demo-buggy, and the results are logged in `evals/`.
+→ [tickets/phase-2.md](tickets/phase-2.md)
+
+### Phase 3: A cast in parallel (~1 week)
+Move from one local process to N personas running in parallel, with saved results and a merged report.
+**Done when:** a 5-persona run on Trigger.dev finishes in under 10 minutes. Steps and issues are in Postgres, artifacts are in R2, and the synthesized report merges duplicate issues across personas.
+→ [tickets/phase-3.md](tickets/phase-3.md)
+
+### Phase 4: Dashboard (~1.5 weeks; can start after Phase 3's database ticket)
+The Next.js app: start a run, watch the cast live, read the report, and click an issue to jump to the moment it happened.
+**Done when:** someone who has never seen Hallway can start a run from the UI, watch it, and open an issue's replay without touching the CLI.
+→ [tickets/phase-4.md](tickets/phase-4.md)
+
+### Phase 5: In your workflow (~1 week)
+Regression runs, GitHub export, and CI on preview deploys.
+**Done when:** a GitHub Action runs a saved cast against a pull request's preview URL and posts only *new* issues as a pull request comment.
+→ [tickets/phase-5.md](tickets/phase-5.md)
+
+### Phase 6: Hardening and launch (~1 week)
+Make it safe for other people to use: accounts, limits, cost controls, docs, landing page.
+**Done when:** an outside user can sign up, add an app with a verified domain, run a cast within a spending cap, and read the docs, with all the safety rules above checked by tests.
+→ [tickets/phase-6.md](tickets/phase-6.md)
+
+## Timeline
+
+```
+Week   1    2    3    4    5    6    7    8
+P0    ██
+P1      ████
+P2           ████
+P3                ████
+P4                  ██████          (starts once P3's DB schema is in)
+P5                         ████
+P6                              ████
+```
+
+About 7–8 weeks of focused work, solo.
 
 ## Success metrics
 
-- **Recall on demo-buggy** ≥ 70% by the end of M2
-- **Precision** ≥ 80% (agree-with-human on a sample)
-- **Cost per persona run:** measure in M1, then set a target
-- **Time to report** for a 5-persona run: under 10 minutes
+| Metric | Target | Gate |
+|---|---|---|
+| Recall on demo-buggy | ≥ 60% (P2), ≥ 70% (P6) | P2, P6 |
+| Precision | ≥ 80% | P2 |
+| Time to report, 5 personas | < 10 min | P3 |
+| Cost per persona run | measured in P1, target set in P2 | P2 |
 
 ## Open questions
 
-1. What do we test on first after demo-buggy: Tally/Folio, or public sites?
-2. Hosted Browserbase from M2, or stay on local/self-hosted Playwright longer?
-3. Will personas need memory across runs ("returning user")?
-4. Sign-in handling for target apps: test credentials per run vs. a saved signed-in browser state.
+1. What do we test on first after demo-buggy: Tally/Folio, or public sites? *(decide by P2)*
+2. Hosted Browserbase from P4, or stay self-hosted? *(decide in HW-401)*
+3. Will personas need memory across runs ("returning user")? *(after P5)*
+4. Sign-in handling for target apps: test credentials per run vs. a saved signed-in browser state. *(decide in HW-105)*

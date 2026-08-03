@@ -6,7 +6,7 @@ Hallway sends a cast of AI personas through your web app in real browsers. Each 
 
 ## Status
 
-Planning. See [docs/PLAN.md](docs/PLAN.md) for the roadmap and [docs/DECISIONS.md](docs/DECISIONS.md) for why things are the way they are.
+Planning. See [docs/PLAN.md](docs/PLAN.md) for the phases, [docs/tickets/](docs/tickets/) for the work, and [docs/DECISIONS.md](docs/DECISIONS.md) for why things are the way they are.
 
 ## Layout (planned)
 
@@ -14,6 +14,9 @@ Planning. See [docs/PLAN.md](docs/PLAN.md) for the roadmap and [docs/DECISIONS.m
 apps/web          Next.js dashboard: start runs, watch personas live, read reports
 apps/demo-buggy   Small app with planted bugs, used to measure how good Hallway is
 packages/agent    Persona agent: Claude tool loop driving a Playwright browser
+packages/cli      `hallway` command: run personas locally, score against the bench
 packages/db       Drizzle schema + client (Postgres)
+packages/jobs     Trigger.dev tasks: orchestrate, persona.run, synthesize
 packages/shared   Zod schemas and types shared across everything
+packages/config   Shared tsconfig, eslint, prettier
 ```

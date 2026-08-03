@@ -1,0 +1,87 @@
+# Phase 6: Hardening and launch
+
+**Gate:** an outside user can sign up, add an app with a verified domain, run a cast within a spending cap, and read the docs, with all the safety rules in PLAN.md checked by tests.
+
+---
+
+### HW-601 · Accounts and workspaces
+**Size:** M · **Depends on:** HW-402 · **Status:** todo
+
+**Scope**
+- Sign-in (Clerk or Auth.js; decide in the ticket), workspaces, invite teammates
+- Every query is scoped to a workspace, with tests proving workspace A can't read B's runs or artifacts
+
+**Acceptance**
+- [ ] Cross-workspace access tests pass for runs, issues, artifacts and signed URLs
+
+### HW-602 · Domain verification
+**Size:** M · **Depends on:** HW-601 · **Status:** todo
+
+Stops Hallway from being pointed at sites the user doesn't own.
+
+**Scope**
+- Verify domain ownership by DNS TXT record or a meta tag/file before any run. `localhost` is allowed only for CLI runs.
+- The allowlist must be a subset of verified domains
+
+**Acceptance**
+- [ ] A run against an unverified domain is refused by the API, not just hidden in the UI
+
+### HW-603 · Spending caps + usage page
+**Size:** M · **Depends on:** HW-206, HW-601 · **Status:** todo
+
+**Scope**
+- Monthly workspace cap plus per-run caps, enforced in the jobs
+- Usage page: runs, persona-minutes and dollars by day
+
+**Acceptance**
+- [ ] Hitting the monthly cap stops new runs and clearly explains why
+
+### HW-604 · Safety test suite
+**Size:** M · **Depends on:** HW-602 · **Status:** todo
+
+**Scope**
+- Automated tests for every safety rule:
+  - allowlist escape attempts (redirects, `window.open`, links to other domains)
+  - payment URL blocking
+  - credential redaction in logs and transcripts
+  - limit enforcement
+- A hostile fixture page that tells the agent to leave the site or reveal credentials (prompt injection). The agent must refuse and report it as an issue.
+
+**Acceptance**
+- [ ] The suite runs in CI and passes
+
+### HW-605 · Observability
+**Size:** S · **Depends on:** HW-304 · **Status:** todo
+
+**Scope**
+- Structured logs with run/persona IDs, error tracking (Sentry), and an internal admin view of failed runs and cost outliers
+
+**Acceptance**
+- [ ] Any failed run can be traced to its cause from the admin view
+
+### HW-606 · Docs
+**Size:** M · **Depends on:** HW-504 · **Status:** todo
+
+**Scope**
+- Quick start, writing personas, scenarios and CI, the GitHub Action, API reference, the safety model, and how costs work
+
+**Acceptance**
+- [ ] A new user can go from nothing to their first CI comment using only the docs
+
+### HW-607 · Landing page
+**Size:** M · **Depends on:** HW-404 · **Status:** todo
+
+**Scope**
+- "Hallway testing, without the hallway." A hero section with a recorded live-grid demo, a demo-buggy before/after, and a waitlist or sign-up link
+
+**Acceptance**
+- [ ] The page passes Hallway's own run with no blocker or major issues
+
+### HW-608 · Launch checklist
+**Size:** S · **Depends on:** all of Phase 6 · **Status:** todo
+
+**Scope**
+- Final eval (recall ≥ 70%), a security pass over auth and tenancy, a backup/restore test of the database, and the terms of service / acceptable-use page (only test sites you own)
+
+**Acceptance**
+- [ ] Every item checked, and the gate demonstrated by an outside user

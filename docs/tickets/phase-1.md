@@ -1,0 +1,115 @@
+# Phase 1: One persona from the command line
+
+**Gate:** `pnpm hallway run --persona <p> --url <u> --goal <g>` completes against demo-buggy and writes `issues.json`, a step log, screenshots and a Playwright trace. It also respects the allowlist and all limits.
+
+---
+
+### HW-101 · Browser session wrapper
+**Size:** M · **Depends on:** HW-003 · **Status:** todo
+
+Isolates Playwright behind an interface, so we can switch to Browserbase later without touching the agent.
+
+**Scope**
+- `packages/agent/src/browser/`: `BrowserSession` interface + `LocalPlaywrightSession`
+- Applies `PersonaConstraints`: viewport/device, network throttling (via CDP), locale/timezone, `keyboard_only` (mouse tools disabled)
+- Playwright tracing + video on by default, written to `.hallway/runs/<id>/`
+- Navigation guard: blocks any request outside the allowlist, plus payment URL patterns
+
+**Acceptance**
+- [ ] A test proves an off-allowlist navigation is blocked and reported
+- [ ] A test proves the slow-3G constraint visibly slows a page load
+
+### HW-102 · Page snapshot with element refs
+**Size:** L · **Depends on:** HW-101 · **Status:** todo
+
+The agent's eyes. Quality here decides both cost and accuracy.
+
+**Scope**
+- Turns the accessibility tree into compact text: role, name, state and a stable short ref (`e12`) for each interactive element. Non-interactive text is kept but trimmed.
+- A ref map from ref to locator, rebuilt on each snapshot. A stale ref gives a clear error.
+- A size cap with smart truncation (keep the area around focus, the main landmarks, and dialogs)
+- Snapshot tests on demo-buggy pages
+
+**Acceptance**
+- [ ] The demo-buggy dashboard snapshot is under 3k tokens
+- [ ] The icon-only delete button (bug 5) shows up as an unnamed button. The snapshot has to expose the bug, not hide it.
+
+### HW-103 · Agent tools
+**Size:** M · **Depends on:** HW-102 · **Status:** todo
+
+**Scope**
+- Zod-defined tools (`strict: true`): `snapshot`, `click`, `type`, `press`, `select`, `navigate`, `back`, `scroll`, `screenshot`, `report_issue`, `finish`
+- Every action returns a short result: what changed, new URL, any dialog or error text. A fresh snapshot comes back only when asked for.
+- `report_issue` attaches the current step index + an automatic screenshot
+
+**Acceptance**
+- [ ] Each tool has a unit test against a fixture page
+- [ ] Failed actions come back as `is_error` tool results, never crashes
+
+### HW-104 · Persona agent loop
+**Size:** L · **Depends on:** HW-103 · **Status:** todo
+
+**Scope**
+- `runPersona(config, persona)` using the Anthropic SDK tool runner with the default model, explicit `effort`, `tool_choice: auto`, and `fallbacks: "default"`
+- System prompt: the role, the goal, how to think like the persona, when to report an issue vs. retry, the frustration rule, and "call `finish` when you're done"
+- Prompt order for caching: tools, system, persona, then add-only history. Cache hits are logged.
+- Limits: `maxSteps`, `task_budget`, wall-clock timeout. Running out ends the run with a `blocked` outcome, not a crash.
+- Handles `refusal` / `max_tokens` stop reasons
+
+**Acceptance**
+- [ ] Completes the clean demo-buggy flow with outcome `succeeded`
+- [ ] `cache_read_input_tokens` > 0 from the second turn on
+- [ ] Hitting each limit gives a clean `blocked` result
+
+### HW-105 · Test credentials per run
+**Size:** S · **Depends on:** HW-104 · **Status:** todo
+
+Decides open question 4 for now.
+
+**Scope**
+- `RunConfig.credentials`: the agent gets a `fill_credential(ref, field)` tool that types the value without it entering the prompt
+- Optional `storageState` file to start already signed in
+
+**Acceptance**
+- [ ] The password never appears in the transcript or the logs (test greps for it)
+
+### HW-106 · Step log + artifacts
+**Size:** M · **Depends on:** HW-104 · **Status:** todo
+
+**Scope**
+- `.hallway/runs/<runId>/<persona>/`: `steps.jsonl`, `issues.json`, `screenshots/`, `trace.zip`, `video.webm`, `usage.json` (tokens, cache hits, $)
+- Every file validates against the shared schemas
+
+**Acceptance**
+- [ ] `npx playwright show-trace` opens the trace
+- [ ] `usage.json` cost matches a hand calculation from the token counts
+
+### HW-107 · Starter personas
+**Size:** S · **Depends on:** HW-003 · **Status:** todo
+
+**Scope**
+- Three personas in `packages/agent/personas/*.yaml`: `impatient-mobile` (375px, 4G, skims), `keyboard-only` (accessibility, never uses the mouse), `careful-first-timer` (desktop, reads everything, cautious)
+- A loader that validates them with the shared schema
+
+**Acceptance**
+- [ ] Each persona file loads, and its constraints are visibly applied in the trace
+
+### HW-108 · `hallway run` CLI
+**Size:** M · **Depends on:** HW-104, HW-106, HW-107 · **Status:** todo
+
+**Scope**
+- `packages/cli`: `hallway run --url --goal --persona [--allow <domain>...] [--max-steps] [--headed]`
+- Live terminal output: one line per step, issues highlighted, final summary (outcome, issues by severity, cost, time)
+
+**Acceptance**
+- [ ] Phase 1 gate command works end to end against demo-buggy
+- [ ] `--headed` lets you watch the browser
+
+### HW-109 · Phase 1 baseline
+**Size:** S · **Depends on:** HW-108 · **Status:** todo
+
+**Scope**
+- Run all 3 personas against demo-buggy three times each. Record issues found, cost and duration in `evals/2026-xx-baseline.md`.
+
+**Acceptance**
+- [ ] The baseline is committed. It sets the starting point for Phase 2.
