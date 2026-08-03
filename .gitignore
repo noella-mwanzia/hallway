@@ -1,0 +1,12 @@
+node_modules/
+.next/
+dist/
+.turbo/
+.env*
+!.env.example
+# run artifacts
+.hallway/
+test-results/
+playwright-report/
+*.log
+.DS_Store

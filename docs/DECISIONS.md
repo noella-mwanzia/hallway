@@ -1,0 +1,27 @@
+# Decisions
+
+Short records of choices and why. Newest at the bottom.
+
+## 001: TypeScript everywhere
+Playwright's best API is the Node one, and the Anthropic TS SDK checks tool inputs with Zod schemas. One language lets the agent, worker and dashboard share types.
+
+## 002: Accessibility-tree tools before computer use
+The agent reads the page as an accessibility tree with element refs and acts through Playwright. That's cheaper, more reliable and easier to debug than pixel-based computer use. Screenshots are used only for visual judgment. Computer use stays available as a fallback for canvas-heavy apps.
+
+## 003: Next.js for the dashboard
+It's the most common choice, so it's quick to build the dashboard, report pages and API routes in one app. Not tied to any other project's stack.
+
+## 004: Trigger.dev for background jobs
+Persona runs take minutes and fan out, which rules out serverless time limits. Trigger.dev gives long-running tasks, retries, parallelism limits, realtime progress for the UI, and a Playwright build extension. Fallback: BullMQ + Redis on Railway or Fly.
+
+## 005: Local Playwright first, Browserbase later
+M1 runs browsers locally. Browserbase (hosted browsers with live view and recordings) gets evaluated at M2/M3 for the live grid. Pricing reports conflict, so check the current plans before committing.
+
+## 006: Postgres (Neon) + Drizzle, R2 for files
+The data is relational (runs → personas → steps → issues). R2 is S3-compatible with no download fees, which matters for replays.
+
+## 007: Measure with a planted-bug app from day one
+`apps/demo-buggy` has documented bugs, so every prompt, tool or model change can be scored on recall and precision instead of judged by feel.
+
+## 008: Claude's most capable model by default
+Effort is set explicitly, the refusal fallback is on, `tool_choice: auto` only, and history is add-only so caching keeps working. Cheaper models only after the test bench shows they hold quality.
