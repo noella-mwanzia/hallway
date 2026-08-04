@@ -25,3 +25,12 @@ The data is relational (runs → personas → steps → issues). R2 is S3-compat
 
 ## 008: Claude's most capable model by default
 Effort is set explicitly, the refusal fallback is on, `tool_choice: auto` only, and history is add-only so caching keeps working. Cheaper models only after the test bench shows they hold quality.
+
+## 009: Phase gates and an owner inbox (2026-08-04)
+Work runs phase by phase. Each phase ends with an exit review in `docs/reviews/` before it merges to `main`, and everything that needs the owner (live checks, accounts, launch steps) is collected in `docs/owner-inbox.md`.
+
+## 010: No live model calls, no spending, ever, during the build (2026-08-04)
+The owner's explicit and most important rule: they will run all live tests themselves. Model behaviour is built and tested against `FakeModel`. The real client only constructs with `HALLWAY_LIVE=1` plus a key, tests block outbound network, and gates that need real model output are "met offline" with the live command queued in the owner inbox. No accounts or paid services are created.
+
+## 011: Local stand-ins for hosted services (2026-08-04)
+Docker isn't available and no accounts may be created, so the build uses PGlite instead of Neon, a local file store instead of R2, an in-process job runner instead of Trigger.dev (task files written but not deployed), local Playwright instead of Browserbase, and Auth.js with credentials instead of Clerk. Each sits behind an interface, so moving to the hosted service is a config change.

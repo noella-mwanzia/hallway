@@ -8,7 +8,7 @@ One file per phase. Phase goals and gates are in [../PLAN.md](../PLAN.md).
 ### HW-<phase><nn> · Title
 **Size:** S (≤ ½ day) · M (1–2 days) · L (3+ days, consider splitting)
 **Depends on:** ticket IDs, or —
-**Status:** todo | doing | done
+**Status:** todo | doing | done | done (offline) | blocked (owner) | cut
 
 Why this exists, in one or two lines.
 
@@ -25,7 +25,7 @@ Update **Status** in place as tickets move along. A phase is done when all of it
 
 | Phase | File | Tickets |
 |---|---|---|
-| 0 · Foundations | [phase-0.md](phase-0.md) | HW-001 – HW-006 |
+| 0 · Foundations | [phase-0.md](phase-0.md) | HW-001 – HW-007 |
 | 1 · One persona, CLI | [phase-1.md](phase-1.md) | HW-101 – HW-109 |
 | 2 · Test bench and persona quality | [phase-2.md](phase-2.md) | HW-201 – HW-207 |
 | 3 · A cast in parallel | [phase-3.md](phase-3.md) | HW-301 – HW-307 |

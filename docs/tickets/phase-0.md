@@ -78,6 +78,24 @@ Plant at least 10 bugs across categories, each behind its own flag. Starting lis
 - [ ] Every bug reproduces by hand following its steps
 - [ ] `bugs.json` validates against a schema in `packages/shared`
 
+### HW-007 · Offline model client + no-spend guards
+**Size:** M · **Depends on:** HW-003 · **Status:** todo
+
+Enforces the owner's Rule 1 in code (see `CONTRIBUTING.md`). Must land before any code that talks to a model.
+
+**Scope**
+- `packages/agent/src/model/`: a `ModelClient` interface (wraps `messages.create` / tool runner)
+- `FakeModel` implementation: plays a scripted sequence of responses (text, tool calls, `finish`), and can be driven by a function of the current transcript, for tests
+- Hand-written fixture format under `fixtures/model/`, checked against a schema
+- `LiveModel`: the only class that imports `@anthropic-ai/sdk`. Its factory **throws** unless `HALLWAY_LIVE=1` and `ANTHROPIC_API_KEY` are both set. The error message points at the owner inbox.
+- Vitest global setup that blocks every outbound connection except localhost (e.g. `undici` `MockAgent` with `disableNetConnect` + a guard on `net.connect`), and fails the test that tried
+- A lint rule (`no-restricted-imports`) banning `@anthropic-ai/sdk` everywhere except `LiveModel`
+
+**Acceptance**
+- [ ] A test proves `createModelClient()` returns `FakeModel` by default and throws for live without both env vars
+- [ ] A test proves an attempted `fetch('https://api.anthropic.com')` fails the test
+- [ ] Lint fails if any other file imports `@anthropic-ai/sdk`
+
 ### HW-006 · Dev ergonomics
 **Size:** S · **Depends on:** HW-001 · **Status:** todo
 
