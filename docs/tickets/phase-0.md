@@ -5,7 +5,7 @@
 ---
 
 ### HW-001 · Monorepo scaffold
-**Size:** M · **Depends on:** — · **Status:** todo
+**Size:** M · **Depends on:** — · **Status:** done
 
 Everything else lands in this structure.
 
@@ -16,8 +16,14 @@ Everything else lands in this structure.
 - Node version pinned via `.nvmrc` and `engines`
 
 **Acceptance**
-- [ ] `pnpm install && pnpm build lint typecheck test` passes from a clean clone
-- [ ] Packages import each other by workspace name (`@hallway/shared`)
+- [x] `pnpm install && pnpm build lint typecheck test` passes from a clean clone
+- [x] Packages import each other by workspace name (`@hallway/shared`)
+
+**Notes**
+- pnpm 9.12.3 workspaces + Turborepo 2.11 with `build`, `dev`, `lint`, `typecheck`, `test`. Node pinned to 22 (`.nvmrc`, `engines >=22`).
+- `packages/config`: strict `tsconfig.base.json` (`noUncheckedIndexedAccess`, `verbatimModuleSyntax`), ESLint 9 flat config (typescript-eslint), Prettier, and a shared Vitest helper.
+- Packages export a `source` condition pointing at `src/index.ts` (used by tsc and Vitest) and `dist/index.js` (built by tsup) for runtime, so tests never read a stale build.
+- Checked: committed tree cloned to a scratch folder, `pnpm install --frozen-lockfile && pnpm build lint typecheck test` → `Tasks: 29 successful, 29 total`. `@hallway/agent` has a test that imports `@hallway/shared` by name.
 
 ### HW-002 · CI
 **Size:** S · **Depends on:** HW-001 · **Status:** todo

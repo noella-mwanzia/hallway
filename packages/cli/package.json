@@ -1,0 +1,30 @@
+{
+  "name": "@hallway/cli",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./src/index.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsup",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@hallway/agent": "workspace:*",
+    "@hallway/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@hallway/config": "workspace:*",
+    "@types/node": "22.20.7",
+    "tsup": "8.5.1",
+    "typescript": "5.9.3",
+    "vitest": "3.2.7"
+  }
+}
