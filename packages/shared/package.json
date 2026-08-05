@@ -16,7 +16,9 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run"
   },
-  "dependencies": {},
+  "dependencies": {
+    "zod": "4.6.7"
+  },
   "devDependencies": {
     "@hallway/config": "workspace:*",
     "@types/node": "22.20.7",

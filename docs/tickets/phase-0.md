@@ -41,7 +41,7 @@ Everything else lands in this structure.
 - The PR behaviour was checked by running CI's exact command locally: with `export const broken: number = 'not a number'` added to `packages/shared`, it fails with `TS2322` and `Failed: @hallway/shared#typecheck`; clean, with `--force` (no cache), it passes in 6.0 s wall time. The push of `main` at the phase exit shows the real workflow run.
 
 ### HW-003 · Shared schemas
-**Size:** M · **Depends on:** HW-001 · **Status:** todo
+**Size:** M · **Depends on:** HW-001 · **Status:** done
 
 One source of truth for the core shapes. The agent, database and UI all build on these.
 
@@ -50,8 +50,13 @@ One source of truth for the core shapes. The agent, database and UI all build on
 - Unit tests for parsing valid and invalid examples
 
 **Acceptance**
-- [ ] Every schema has a valid and an invalid fixture under test
-- [ ] Types are exported and used by at least one other package (stubs are fine)
+- [x] Every schema has a valid and an invalid fixture under test
+- [x] Types are exported and used by at least one other package (stubs are fine)
+
+**Notes**
+- `packages/shared/src/schemas.ts` (Zod 4): `Persona`, `PersonaConstraints`, `FrustrationRule`, `RunConfig`, `RunLimits`, `Credential`, `Step`, `ToolName`, `Issue`, `Severity`, `IssueCategory`, `PersonaOutcome` (with `blockedBy` required exactly when `blocked`), `Usage`, `Evidence`, `MergedIssue`, `PersonaOutcomeRow`, `Report`, plus `Bug` / `AnswerKey` for HW-005. Objects are strict, so a typo in a persona file fails loudly.
+- `test/schemas.test.ts`: one valid and one invalid fixture for each of the 16 schemas, plus default-filling and unknown-key checks. `vitest run` → 35 passed.
+- `@hallway/agent` uses `Persona` and `RunConfig` in `PersonaRunRequest` and its test.
 
 ### HW-004 · demo-buggy app
 **Size:** L · **Depends on:** HW-001 · **Status:** todo
