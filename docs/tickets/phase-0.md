@@ -26,15 +26,19 @@ Everything else lands in this structure.
 - Checked: committed tree cloned to a scratch folder, `pnpm install --frozen-lockfile && pnpm build lint typecheck test` → `Tasks: 29 successful, 29 total`. `@hallway/agent` has a test that imports `@hallway/shared` by name.
 
 ### HW-002 · CI
-**Size:** S · **Depends on:** HW-001 · **Status:** todo
+**Size:** S · **Depends on:** HW-001 · **Status:** done (offline)
 
 **Scope**
 - GitHub Actions workflow: install with cache, then `build lint typecheck test` on every push and pull request
 - Turborepo caching in CI
 
 **Acceptance**
-- [ ] A pull request with a type error fails CI
-- [ ] A clean pull request passes in under 3 minutes
+- [x] A pull request with a type error fails CI (verified offline; PR check queued in the owner inbox)
+- [x] A clean pull request passes in under 3 minutes (verified offline; PR check queued in the owner inbox)
+
+**Notes**
+- `.github/workflows/ci.yml`: one job on push to `main` and on pull requests, pnpm store cache via `setup-node`, Turborepo local cache in `.turbo/cache` restored with `actions/cache`, then `turbo run build lint typecheck test`. No schedules, no matrix, no secrets, `HALLWAY_LIVE=0`.
+- The PR behaviour was checked by running CI's exact command locally: with `export const broken: number = 'not a number'` added to `packages/shared`, it fails with `TS2322` and `Failed: @hallway/shared#typecheck`; clean, with `--force` (no cache), it passes in 6.0 s wall time. The push of `main` at the phase exit shows the real workflow run.
 
 ### HW-003 · Shared schemas
 **Size:** M · **Depends on:** HW-001 · **Status:** todo

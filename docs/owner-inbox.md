@@ -24,4 +24,4 @@ Choices made during the build. Change any you disagree with.
 
 ## Other
 
-*(none yet)*
+- **CI on a pull request (HW-002).** This was checked locally and on the `main` push only. When convenient: open a throwaway PR that adds `export const broken: number = 'x';` to `packages/shared/src/index.ts`, confirm the `CI` check fails, then close it. Free (GitHub Actions minutes on a private repo; one run is about 2 minutes).
