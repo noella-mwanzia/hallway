@@ -10,6 +10,10 @@
     "./vitest": {
       "types": "./vitest.d.ts",
       "default": "./vitest.js"
+    },
+    "./network-guard": {
+      "types": "./network-guard.d.ts",
+      "default": "./network-guard.js"
     }
   },
   "scripts": {

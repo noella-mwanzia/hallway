@@ -1,5 +1,7 @@
 import { HALLWAY_VERSION, type Persona, type RunConfig } from '@hallway/shared';
 
+export * from './model';
+
 export const agentPackage = { name: '@hallway/agent', version: HALLWAY_VERSION } as const;
 
 /** What one persona run needs. The loop itself lands in HW-104. */

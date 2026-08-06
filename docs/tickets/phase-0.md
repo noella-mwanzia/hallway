@@ -94,7 +94,7 @@ Plant at least 10 bugs across categories, each behind its own flag. Starting lis
 - [ ] `bugs.json` validates against a schema in `packages/shared`
 
 ### HW-007 · Offline model client + no-spend guards
-**Size:** M · **Depends on:** HW-003 · **Status:** todo
+**Size:** M · **Depends on:** HW-003 · **Status:** done
 
 Enforces the owner's Rule 1 in code (see `CONTRIBUTING.md`). Must land before any code that talks to a model.
 
@@ -107,9 +107,17 @@ Enforces the owner's Rule 1 in code (see `CONTRIBUTING.md`). Must land before an
 - A lint rule (`no-restricted-imports`) banning `@anthropic-ai/sdk` everywhere except `LiveModel`
 
 **Acceptance**
-- [ ] A test proves `createModelClient()` returns `FakeModel` by default and throws for live without both env vars
-- [ ] A test proves an attempted `fetch('https://api.anthropic.com')` fails the test
-- [ ] Lint fails if any other file imports `@anthropic-ai/sdk`
+- [x] A test proves `createModelClient()` returns `FakeModel` by default and throws for live without both env vars
+- [x] A test proves an attempted `fetch('https://api.anthropic.com')` fails the test
+- [x] Lint fails if any other file imports `@anthropic-ai/sdk`
+
+**Notes**
+- `packages/agent/src/model/`: Hallway's own `ModelClient` types (`types.ts`), `FakeModel` (scripted array or a function of the transcript; snapshots each request; simulates usage, counting the previous prompt as a cache read only when the new prompt starts with it byte for byte, so a loop that edits history shows zero cache reads offline too), `ModelFixture` schema + `fixtures/model/*.json` (hand-written), `pricing.ts` ($/MTok per model), `guard.ts` and `live-model.ts`.
+- `LiveModel` is the only file importing `@anthropic-ai/sdk`. Its private constructor is reached only through `fromEnv`, which calls `assertLiveAllowed`: it throws `LiveModelRefusedError` (pointing at `docs/owner-inbox.md`) unless `HALLWAY_LIVE` is exactly `1` **and** `ANTHROPIC_API_KEY` is non-empty. It streams via `client.beta.messages.stream` with `output_config.effort`, optional `task_budget` / structured `format`, `fallbacks: "default"`, top-level `cache_control`, `tool_choice: auto`. It is never called in this repo.
+- `packages/config/network-guard.js`, loaded by every package's Vitest run: wraps `fetch` and `net.Socket.prototype.connect`, refuses any non-local host, records it, and fails the test in `afterEach` even if the test swallowed the error. It also deletes `HALLWAY_LIVE` / `ANTHROPIC_API_KEY` from the test process env (without reading them).
+- Found and fixed while testing: the first socket guard treated an HTTPS request's URL `path` as a unix socket path and let `https.request('https://api.anthropic.com/...')` through. The test for raw sockets caught it; the guard now decides by host/port.
+- Lint: `no-restricted-imports` bans `@anthropic-ai/sdk` and `@anthropic-ai/sdk/*` in the shared ESLint config; only `src/model/live-model.ts` in `@hallway/agent` turns it off.
+- Tests (`packages/agent`, 28 passing): `test/model.test.ts` (factory: fake by default, key alone ignored, five refusal cases, live constructs only with both; FakeModel; fixtures; hand-checked pricing), `test/network-guard.test.ts` (fetch, https, two `net.connect` forms blocked; localhost allowed; a child Vitest run of a test that swallows the error exits non-zero with "1 failed"), `test/lint-rule.test.ts` (ESLint API on three import forms).
 
 ### HW-006 · Dev ergonomics
 **Size:** S · **Depends on:** HW-001 · **Status:** todo
