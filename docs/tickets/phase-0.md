@@ -59,7 +59,7 @@ One source of truth for the core shapes. The agent, database and UI all build on
 - `@hallway/agent` uses `Persona` and `RunConfig` in `PersonaRunRequest` and its test.
 
 ### HW-004 · demo-buggy app
-**Size:** L · **Depends on:** HW-001 · **Status:** todo
+**Size:** L · **Depends on:** HW-001 · **Status:** done
 
 Our test bench. Without it, we can't tell whether a change made Hallway better.
 
@@ -69,8 +69,16 @@ Our test bench. Without it, we can't tell whether a change made Hallway better.
 - Bugs can be turned off: a `?clean=1` flag or `BUGS=off` env var serves a bug-free version. It's used to measure false positives.
 
 **Acceptance**
-- [ ] `pnpm --filter demo-buggy dev` serves the full flow on `localhost:4100`
-- [ ] The clean mode really is clean when walked by hand
+- [x] `pnpm --filter demo-buggy dev` serves the full flow on `localhost:4100`
+- [x] The clean mode really is clean when walked by hand
+
+**Notes**
+- `apps/demo-buggy`: Next.js 15 App Router app "Tasklet": landing → sign up → onboarding → dashboard (task list, create-task modal, delete) → settings, plus log in / log out. In-memory store (on `globalThis`, per process), seed user `demo@tasklet.test` / `tasklet-demo-1`, no external services. Next.js telemetry is disabled in every script.
+- Bug switches (`src/lib/bugs.ts`): `?clean=1` or `?bugs=<spec>` on any URL sets a cookie and reloads without the param; `BUGS=<spec>` env sets the default. Spec: `on` | `off` | `-a,-b` | `only:a,b`. The ten planted bugs are built into the components behind `useBug(id)` (answer key and repro tests in HW-005).
+- "Walked by hand" is automated so it stays true: `e2e/clean.spec.ts` (Playwright 1.49, run by `pnpm e2e`, in CI) walks the whole flow with `?clean=1` on desktop and at 375px, keyboard-only sign-up, Esc on the modal, the onboarding Settings link, date-format help, the login error being on screen on mobile, the dashboard loading under slow-3G throttling, and the seed user's log-in. 9 passed.
+- `pnpm --filter demo-buggy dev`: `/`, `/signup`, `/login` → 200; `/onboarding`, `/dashboard`, `/settings` → 307 to `/login` when signed out; `/setting` → 404.
+- Found while walking it: after sign-up the server-rendered header still showed "Log in" (client navigation kept the old layout). Not a planted bug, so it's fixed: sign-up and log-in now do a full navigation.
+- `test/bugs.test.ts`: spec parsing and both date parsers (7 tests).
 
 ### HW-005 · Plant the bugs + answer key
 **Size:** M · **Depends on:** HW-004 · **Status:** todo

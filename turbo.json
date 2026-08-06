@@ -18,6 +18,10 @@
     "test": {
       "dependsOn": ["^build"],
       "outputs": []
+    },
+    "e2e": {
+      "dependsOn": ["build"],
+      "cache": false
     }
   }
 }
