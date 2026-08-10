@@ -81,7 +81,7 @@ Our test bench. Without it, we can't tell whether a change made Hallway better.
 - `test/bugs.test.ts`: spec parsing and both date parsers (7 tests).
 
 ### HW-005 · Plant the bugs + answer key
-**Size:** M · **Depends on:** HW-004 · **Status:** todo
+**Size:** M · **Depends on:** HW-004 · **Status:** done
 
 **Scope**
 Plant at least 10 bugs across categories, each behind its own flag. Starting list:
@@ -98,8 +98,15 @@ Plant at least 10 bugs across categories, each behind its own flag. Starting lis
 - `apps/demo-buggy/BUGS.md` + `bugs.json`: id, title, category, severity, which personas *should* hit it, and how to reproduce it
 
 **Acceptance**
-- [ ] Every bug reproduces by hand following its steps
-- [ ] `bugs.json` validates against a schema in `packages/shared`
+- [x] Every bug reproduces by hand following its steps
+- [x] `bugs.json` validates against a schema in `packages/shared`
+
+**Notes**
+- The ten bugs from the list, each behind its own flag (flag = id): `double-click-signup`, `late-password-rules`, `offscreen-mobile-error`, `modal-focus-trap`, `unnamed-delete-button`, `save-discards`, `cta-below-fold`, `date-format-locale`, `slow-spinner`, `onboarding-settings-404`. Six categories covered.
+- `apps/demo-buggy/bugs.json`: id, flag, title, category, severity, route, personas that should hit it (using the Phase 2 cast of six, so HW-203's coverage check has something to check), mobileOnly, repro steps, expected, actual. `BUGS.md` is generated from it by `scripts/bugs-md.mjs`.
+- "By hand" is automated: `e2e/bugs.spec.ts` follows each bug's repro steps with only that bug switched on (`?bugs=only:<id>`) and asserts the broken behaviour; a final test fails if any bug in `bugs.json` has no reproduction. `e2e/clean.spec.ts` asserts the expected behaviour with everything off. `pnpm e2e` → 20 passed.
+- `test/answer-key.test.ts`: `bugs.json` parses with `AnswerKey` from `@hallway/shared`, its ids equal the ids planted in code, and every id appears in `BUGS.md`.
+- While reproducing: the first version of the off-screen error used `position: absolute`, which a mobile browser simply zooms out to show. It's now `position: fixed` past the right edge, so it is really off-screen.
 
 ### HW-007 · Offline model client + no-spend guards
 **Size:** M · **Depends on:** HW-003 · **Status:** done

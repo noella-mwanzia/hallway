@@ -224,9 +224,9 @@ ul.tasks .due {
   }
   /* Planted bug "offscreen-mobile-error" uses this class. */
   .error.bug-offscreen {
-    position: absolute;
-    left: 110vw;
-    top: 0;
+    position: fixed;
+    left: 100vw;
+    top: 40vh;
     white-space: nowrap;
   }
 }
