@@ -135,7 +135,7 @@ Enforces the owner's Rule 1 in code (see `CONTRIBUTING.md`). Must land before an
 - Tests (`packages/agent`, 28 passing): `test/model.test.ts` (factory: fake by default, key alone ignored, five refusal cases, live constructs only with both; FakeModel; fixtures; hand-checked pricing), `test/network-guard.test.ts` (fetch, https, two `net.connect` forms blocked; localhost allowed; a child Vitest run of a test that swallows the error exits non-zero with "1 failed"), `test/lint-rule.test.ts` (ESLint API on three import forms).
 
 ### HW-006 · Dev ergonomics
-**Size:** S · **Depends on:** HW-001 · **Status:** todo
+**Size:** S · **Depends on:** HW-001 · **Status:** done
 
 **Scope**
 - `.env.example` with `ANTHROPIC_API_KEY` and placeholders for later phases
@@ -143,4 +143,10 @@ Enforces the owner's Rule 1 in code (see `CONTRIBUTING.md`). Must land before an
 - husky + lint-staged
 
 **Acceptance**
-- [ ] A fresh clone can follow CONTRIBUTING.md to a running demo-buggy in under 5 minutes
+- [x] A fresh clone can follow CONTRIBUTING.md to a running demo-buggy in under 5 minutes
+
+**Notes**
+- `.env.example`: `HALLWAY_LIVE=0`, an empty `ANTHROPIC_API_KEY` (with the Rule 1 explanation), `BUGS`, and commented placeholders for storage, jobs and auth in later phases. `.env*` stays git-ignored.
+- `CONTRIBUTING.md`: Rule 1, setup, everyday commands, layout, the ticket workflow and commit style.
+- husky 9 + lint-staged 15: `prepare` installs the hook; `.husky/pre-commit` runs Prettier on staged files. Seen working on a commit (lint-staged backed up, formatted 2 files, restored).
+- Checked: committed tree cloned to a scratch folder, `pnpm install && pnpm --filter demo-buggy dev`, then polled until `/signup` returned 200 and `/` contained "Small tasks, done.": **11 s** end to end (the pnpm store was warm; a cold download adds roughly a minute).

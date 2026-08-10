@@ -14,12 +14,18 @@
     "test": "turbo run test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "e2e": "turbo run e2e"
+    "e2e": "turbo run e2e",
+    "prepare": "husky"
   },
   "devDependencies": {
     "@hallway/config": "workspace:*",
+    "husky": "9.1.7",
+    "lint-staged": "15.5.2",
     "prettier": "3.6.2",
     "turbo": "2.11.13",
     "typescript": "5.9.3"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,mjs,json,css,yml,yaml}": "prettier --write --ignore-unknown"
   }
 }
