@@ -1,0 +1,4 @@
+{
+  "extends": "@hallway/config/tsconfig.base.json",
+  "include": ["src", "test", "*.ts"]
+}

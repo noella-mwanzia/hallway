@@ -1,0 +1,172 @@
+{
+  "app": "demo-buggy",
+  "bugs": [
+    {
+      "id": "double-click-signup",
+      "flag": "double-click-signup",
+      "title": "Sign-up button only responds to a double-click",
+      "category": "functional",
+      "severity": "blocker",
+      "route": "/signup",
+      "personas": [
+        "impatient-mobile",
+        "keyboard-only",
+        "careful-first-timer",
+        "non-native-speaker",
+        "slow-connection",
+        "power-user"
+      ],
+      "mobileOnly": false,
+      "repro": [
+        "Open /signup",
+        "Fill in name, email and a valid password (e.g. longenough1)",
+        "Click \"Sign up\" once, or press Enter in the password field"
+      ],
+      "expected": "The account is created and you land on /onboarding",
+      "actual": "Nothing happens; only a double-click on the button signs you up, so keyboard users can't sign up at all"
+    },
+    {
+      "id": "late-password-rules",
+      "flag": "late-password-rules",
+      "title": "Password rules are shown only after a failed submit",
+      "category": "usability",
+      "severity": "minor",
+      "route": "/signup",
+      "personas": ["careful-first-timer", "non-native-speaker"],
+      "mobileOnly": false,
+      "repro": [
+        "Open /signup",
+        "Look under the Password field before submitting",
+        "Submit with a short password such as \"abc\" (double-click Sign up while the double-click bug is on)"
+      ],
+      "expected": "\"At least 8 characters, including a number.\" is shown under the field from the start",
+      "actual": "No rules are shown until after the first failed attempt"
+    },
+    {
+      "id": "offscreen-mobile-error",
+      "flag": "offscreen-mobile-error",
+      "title": "Log-in error is rendered off-screen on mobile",
+      "category": "visual",
+      "severity": "major",
+      "route": "/login",
+      "personas": ["impatient-mobile"],
+      "mobileOnly": true,
+      "repro": [
+        "Use a viewport 480px wide or less (e.g. 375×812)",
+        "Open /login",
+        "Enter any email and a wrong password, tap \"Log in\""
+      ],
+      "expected": "\"Wrong email or password…\" appears above the form",
+      "actual": "The error is positioned past the right edge of the screen; nothing visible happens"
+    },
+    {
+      "id": "modal-focus-trap",
+      "flag": "modal-focus-trap",
+      "title": "New-task modal can't be closed with Esc and traps keyboard focus",
+      "category": "accessibility",
+      "severity": "major",
+      "route": "/dashboard",
+      "personas": ["keyboard-only", "power-user"],
+      "mobileOnly": false,
+      "repro": [
+        "Sign in and open /dashboard",
+        "Open \"+ New task\"",
+        "Press Esc; then Tab through the dialog looking for a close control"
+      ],
+      "expected": "Esc closes the dialog, and a focusable Close or Cancel button exists",
+      "actual": "Esc does nothing, Tab cycles only Title, Due date and Create task; the × is a non-focusable span with no Cancel button"
+    },
+    {
+      "id": "unnamed-delete-button",
+      "flag": "unnamed-delete-button",
+      "title": "Icon-only delete button has no accessible name",
+      "category": "accessibility",
+      "severity": "major",
+      "route": "/dashboard",
+      "personas": ["keyboard-only", "careful-first-timer"],
+      "mobileOnly": false,
+      "repro": [
+        "Sign in and open /dashboard with at least one task",
+        "Inspect the trash-can button on a task row (accessibility tree or screen reader)"
+      ],
+      "expected": "The button is announced as \"Delete <task title>\"",
+      "actual": "The button has no name; it is announced as just \"button\""
+    },
+    {
+      "id": "save-discards",
+      "flag": "save-discards",
+      "title": "\"Save\" in Settings actually discards changes",
+      "category": "copy",
+      "severity": "major",
+      "route": "/settings",
+      "personas": ["careful-first-timer", "power-user"],
+      "mobileOnly": false,
+      "repro": ["Sign in and open /settings", "Change the display name", "Click \"Save\""],
+      "expected": "The change is saved and \"Saved.\" is shown",
+      "actual": "The field silently reverts to the old value; the real save button is labelled \"Apply\""
+    },
+    {
+      "id": "cta-below-fold",
+      "flag": "cta-below-fold",
+      "title": "Create-task button sits below the fold at 375px with no hint to scroll",
+      "category": "visual",
+      "severity": "minor",
+      "route": "/dashboard",
+      "personas": ["impatient-mobile"],
+      "mobileOnly": true,
+      "repro": [
+        "Use a 375×812 viewport",
+        "Sign in and open /dashboard",
+        "Look for a way to create a task without scrolling"
+      ],
+      "expected": "\"+ New task\" is visible at the top of the dashboard",
+      "actual": "A tall illustration fills the first screen; \"+ New task\" is only reachable by scrolling, with nothing suggesting it's there"
+    },
+    {
+      "id": "date-format-locale",
+      "flag": "date-format-locale",
+      "title": "Due-date field rejects non-US dates with no explanation",
+      "category": "usability",
+      "severity": "major",
+      "route": "/dashboard",
+      "personas": ["non-native-speaker", "careful-first-timer"],
+      "mobileOnly": false,
+      "repro": [
+        "Sign in, open /dashboard, open \"+ New task\"",
+        "Enter a title and the due date 31.12.2026 (or 2026-12-31)",
+        "Click \"Create task\""
+      ],
+      "expected": "The task is created, or the error explains the accepted formats",
+      "actual": "\"Invalid date.\" with no hint; only MM/DD/YYYY works and the placeholder just says \"Due date\""
+    },
+    {
+      "id": "slow-spinner",
+      "flag": "slow-spinner",
+      "title": "Dashboard spinner never resolves on a slow connection",
+      "category": "performance",
+      "severity": "blocker",
+      "route": "/dashboard",
+      "personas": ["slow-connection"],
+      "mobileOnly": false,
+      "repro": ["Throttle the network to slow 3G (≈2 s latency)", "Sign in and open /dashboard"],
+      "expected": "Tasks load after a few seconds, or an error with a retry is shown",
+      "actual": "\"Loading tasks…\" spins forever; the request is aborted after 1.5 s and the failure is swallowed"
+    },
+    {
+      "id": "onboarding-settings-404",
+      "flag": "onboarding-settings-404",
+      "title": "Settings link on the onboarding screen is a 404",
+      "category": "functional",
+      "severity": "minor",
+      "route": "/onboarding",
+      "personas": ["careful-first-timer", "power-user"],
+      "mobileOnly": false,
+      "repro": [
+        "Sign up a new account (you land on /onboarding)",
+        "Click the \"Settings\" link in the sentence under the form"
+      ],
+      "expected": "You reach /settings",
+      "actual": "You reach /setting, a 404 page"
+    }
+  ]
+}

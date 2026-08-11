@@ -1,0 +1,22 @@
+{
+  "name": "finish-immediately",
+  "description": "Takes one snapshot, then finishes with outcome succeeded. Smallest possible run.",
+  "responses": [
+    {
+      "content": [
+        { "type": "text", "text": "Let me look at the page first." },
+        { "type": "tool_use", "id": "toolu_01", "name": "snapshot", "input": {} }
+      ]
+    },
+    {
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_02",
+          "name": "finish",
+          "input": { "outcome": "succeeded", "reason": "The page loaded and the goal is visible." }
+        }
+      ]
+    }
+  ]
+}

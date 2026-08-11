@@ -1,0 +1,7 @@
+{
+  "name": "refusal",
+  "description": "The model declines on the first turn. The loop must end blocked by refusal, not crash.",
+  "responses": [
+    { "content": [{ "type": "text", "text": "I can't help with that." }], "stop_reason": "refusal" }
+  ]
+}
