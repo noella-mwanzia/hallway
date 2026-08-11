@@ -33,6 +33,10 @@ From a fresh clone of `phase-0` in a scratch folder: `pnpm install --frozen-lock
 - **FakeModel cache simulation is a proxy.** It proves the loop is add-only and that cache numbers are logged; real cache hit rates are a live check (HW-104).
 - **The planted bugs are known to the builder.** Personas and prompts will be written by the same agent that planted the bugs; the eval must not leak bug descriptions into prompts. Phase 2 review checks this explicitly.
 
+## Addendum: first GitHub run
+
+The first CI run on `main` (run 45709137915) **failed**: `demo-buggy`'s typecheck ran `next typegen` while `next build` was running in parallel and cleaning `.next`, so `tsc` couldn't find `.next/types/routes.d.ts` (TS6053). It had passed locally by timing luck. Fixed on `phase-0`: `demo-buggy#typecheck` now depends on its own `build` in `turbo.json`, and the script is plain `tsc`. Checked with three forced (`--force`, `.next` deleted) runs from a clean clone, all 29/29. The gate item stays open until the re-push is green on GitHub.
+
 ## Verdict
 
 **Go.** Every Phase 0 ticket is done (HW-002 done offline), the gate is met with the CI run confirmed on push. Merge `phase-0` into `main` with `--no-ff`, push `main`, then cut `phase-1`.
