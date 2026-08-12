@@ -22,6 +22,9 @@
     "e2e": {
       "dependsOn": ["build"],
       "cache": false
+    },
+    "demo-buggy#typecheck": {
+      "dependsOn": ["^build", "build"]
     }
   }
 }
