@@ -9,3 +9,4 @@ export interface PersonaRunRequest {
   config: RunConfig;
   persona: Persona;
 }
+export * from './browser';

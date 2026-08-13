@@ -5,7 +5,7 @@
 ---
 
 ### HW-101 · Browser session wrapper
-**Size:** M · **Depends on:** HW-003 · **Status:** todo
+**Size:** M · **Depends on:** HW-003 · **Status:** done
 
 Isolates Playwright behind an interface, so we can switch to Browserbase later without touching the agent.
 
@@ -16,8 +16,14 @@ Isolates Playwright behind an interface, so we can switch to Browserbase later w
 - Navigation guard: blocks any request outside the allowlist, plus payment URL patterns
 
 **Acceptance**
-- [ ] A test proves an off-allowlist navigation is blocked and reported
-- [ ] A test proves the slow-3G constraint visibly slows a page load
+- [x] A test proves an off-allowlist navigation is blocked and reported
+- [x] A test proves the slow-3G constraint visibly slows a page load
+
+**Notes**
+- `packages/agent/src/browser/`: `BrowserSession` interface (exposes a Playwright `Page`, which a hosted browser over CDP would also give) and `LocalPlaywrightSession`. Applies viewport/screen, `isMobile`, touch, locale + `Accept-Language`, time zone, CDP network throttling (`4g`, `3g`, `slow-3g` in `network.ts`), and `mouseEnabled = false` for `keyboard_only` (the tools enforce it, HW-103). Trace (screenshots + snapshots) and video go to `artifactsDir`; artifact problems are collected in `warnings` instead of crashing.
+- Guard: one context-level route. Off-allowlist and (by default) payment URLs are aborted and recorded as `{url, reason, navigation}`. Main-frame navigations abort with `ERR_ABORTED` so the persona stays on its page; the first version used `blockedbyclient`, which swapped in Chrome's error page and stranded the agent. Popups are closed and recorded.
+- `@hallway/shared/allowlist.ts`: `hostMatches` / `isAllowed` / `isPaymentUrl` / `defaultAllowlist` (13 tests, including `example.com.evil.test` and `evil-example.com` look-alikes). Reused by domain verification later.
+- `test/browser.test.ts` (5 tests, 3 consecutive green runs): off-allowlist `goto`, link click and image all blocked and reported, page stays put; `/checkout` blocked on an allowed host and reachable when `blockPaymentUrls: false`; a 150 KB page loads in tens of ms unthrottled vs > 3 s on slow 3G (asserted > 10×); viewport/locale/time zone/touch/keyboard-only seen from inside the page; `trace.zip` and `video.webm` written.
 
 ### HW-102 · Page snapshot with element refs
 **Size:** L · **Depends on:** HW-101 · **Status:** todo
