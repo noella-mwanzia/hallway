@@ -35,7 +35,7 @@ From a fresh clone of `phase-0` in a scratch folder: `pnpm install --frozen-lock
 
 ## Addendum: first GitHub run
 
-The first CI run on `main` (run 45709137915) **failed**: `demo-buggy`'s typecheck ran `next typegen` while `next build` was running in parallel and cleaning `.next`, so `tsc` couldn't find `.next/types/routes.d.ts` (TS6053). It had passed locally by timing luck. Fixed on `phase-0`: `demo-buggy#typecheck` now depends on its own `build` in `turbo.json`, and the script is plain `tsc`. Checked with three forced (`--force`, `.next` deleted) runs from a clean clone, all 29/29. The gate item stays open until the re-push is green on GitHub.
+The first CI run on `main` (run 45709137915) **failed**: `demo-buggy`'s typecheck ran `next typegen` while `next build` was running in parallel and cleaning `.next`, so `tsc` couldn't find `.next/types/routes.d.ts` (TS6053). It had passed locally by timing luck. Fixed on `phase-0`: `demo-buggy#typecheck` now depends on its own `build` in `turbo.json`, and the script is plain `tsc`. Checked with three forced (`--force`, `.next` deleted) runs from a clean clone, all 29/29. The second run (45709821508) got past that and failed on `test/lint-rule.test.ts`: its first `ESLint.lintText` loads the config and plugins, which took over 6 s on the cold runner (the default test timeout is 5 s). Fixed with a warm-up `beforeAll` that has a 60 s timeout. The gate item stays open until the re-push is green on GitHub.
 
 ## Verdict
 

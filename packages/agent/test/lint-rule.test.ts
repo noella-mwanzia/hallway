@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { ESLint } from 'eslint';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 const cwd = fileURLToPath(new URL('..', import.meta.url));
 const eslint = new ESLint({ cwd });
@@ -11,6 +11,9 @@ async function lint(code: string, filePath: string) {
 }
 
 describe('no-restricted-imports for @anthropic-ai/sdk (Rule 1)', () => {
+  // The first lint loads the config and plugins: seconds on a cold CI runner.
+  beforeAll(() => lint('export {};\n', 'src/warm-up.ts'), 60_000);
+
   it.each([
     "import Anthropic from '@anthropic-ai/sdk';",
     "import type { Message } from '@anthropic-ai/sdk/resources/messages';",
