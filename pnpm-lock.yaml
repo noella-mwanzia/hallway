@@ -110,6 +110,9 @@ importers:
       '@types/node':
         specifier: 22.20.7
         version: 22.20.7
+      demo-buggy:
+        specifier: workspace:*
+        version: link:../../apps/demo-buggy
       eslint:
         specifier: 9.39.5
         version: 9.39.5

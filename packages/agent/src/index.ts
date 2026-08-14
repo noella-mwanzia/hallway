@@ -10,3 +10,4 @@ export interface PersonaRunRequest {
   persona: Persona;
 }
 export * from './browser';
+export * from './snapshot';

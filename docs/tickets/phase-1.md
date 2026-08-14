@@ -26,7 +26,7 @@ Isolates Playwright behind an interface, so we can switch to Browserbase later w
 - `test/browser.test.ts` (5 tests, 3 consecutive green runs): off-allowlist `goto`, link click and image all blocked and reported, page stays put; `/checkout` blocked on an allowed host and reachable when `blockPaymentUrls: false`; a 150 KB page loads in tens of ms unthrottled vs > 3 s on slow 3G (asserted > 10×); viewport/locale/time zone/touch/keyboard-only seen from inside the page; `trace.zip` and `video.webm` written.
 
 ### HW-102 · Page snapshot with element refs
-**Size:** L · **Depends on:** HW-101 · **Status:** todo
+**Size:** L · **Depends on:** HW-101 · **Status:** done
 
 The agent's eyes. Quality here decides both cost and accuracy.
 
@@ -37,8 +37,16 @@ The agent's eyes. Quality here decides both cost and accuracy.
 - Snapshot tests on demo-buggy pages
 
 **Acceptance**
-- [ ] The demo-buggy dashboard snapshot is under 3k tokens
-- [ ] The icon-only delete button (bug 5) shows up as an unnamed button. The snapshot has to expose the bug, not hide it.
+- [x] The demo-buggy dashboard snapshot is under 3k tokens
+- [x] The icon-only delete button (bug 5) shows up as an unnamed button. The snapshot has to expose the bug, not hide it.
+
+**Notes**
+- `packages/agent/src/snapshot/snapshot.ts`: `PageSnapshotter` reads Chrome's own accessibility tree over CDP (`Accessibility.getFullAXTree`), so names and roles are what a screen reader gets, not a re-implementation. Ignored/generic nodes are flattened, text inside named controls is folded into the name, adjacent text runs are merged, empty unnamed containers dropped. Interactive elements get `[ref=eN]`; states (`disabled`, `checked=…`, `expanded=…`, `required`, `invalid`, `modal`, `focused`, heading `level`) and textbox values are shown.
+- Refs: tagged on the DOM via CDP (`data-hallway-ref`), rebuilt each snapshot. `resolve(ref)` returns a locator or throws `StaleRefError` that says why (before the first snapshot / not in the latest / gone from the page) and to take a new snapshot.
+- Placement: each kept element is measured in the page; `[below fold]`, `[off-screen]` and `[scrolled past]` mark what a person would not see on screen, which is how a phone persona can notice bugs 3 and 7.
+- Size cap (default 2500 tokens) with smart trimming: a modal dialog and its contents first, then ±8 lines around focus, then interactive elements, headings and landmarks, then text; a closing line says how much was left out.
+- The demo-buggy dashboard with bugs on is ≈230 tokens. Unnamed button rendered as `- button [ref=e6]` (no quotes, no guessed name); in clean mode it's `- button "Delete \"Water the plants\"" [ref=e6]`.
+- Tests: `test/snapshot.test.ts` (5, against the real built demo-buggy started by `test/support/demo-buggy.ts`): dashboard < 3k tokens with exactly three unnamed buttons; named in clean mode; refs fill fields and stale refs throw; CTA `[below fold]` and log-in alert `[off-screen]` at 375px; a typed password never appears. `test/snapshot-truncation.test.ts`: a 400-item page with a cookie dialog is trimmed to ≤ 1500 tokens and keeps the dialog's buttons.
 
 ### HW-103 · Agent tools
 **Size:** M · **Depends on:** HW-102 · **Status:** todo
