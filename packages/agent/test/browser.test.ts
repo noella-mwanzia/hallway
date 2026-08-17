@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PersonaConstraints } from '@hallway/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { LocalPlaywrightSession } from '../src/browser';
+import { hostResolverRules, LocalPlaywrightSession } from '../src/browser';
 import { startFixtureServer, type FixtureServer } from './support/fixture-server';
 
 let server: FixtureServer;
@@ -13,6 +13,21 @@ beforeAll(async () => {
 afterAll(() => server.close());
 
 const desktop = PersonaConstraints.parse({ viewport: { width: 1280, height: 800 } });
+
+describe('hostResolverRules', () => {
+  it('lets only allowlisted hostnames resolve', () => {
+    expect(
+      hostResolverRules([
+        'app.example.com',
+        '*.cdn.example.com:443',
+        '127.0.0.1:4100',
+        'localhost:4100',
+      ]),
+    ).toBe(
+      'MAP * ~NOTFOUND, EXCLUDE app.example.com, EXCLUDE *.cdn.example.com, EXCLUDE 127.0.0.1, EXCLUDE localhost',
+    );
+  });
+});
 
 describe('LocalPlaywrightSession', () => {
   it('blocks and reports an off-allowlist navigation and subresource', async () => {
@@ -41,6 +56,42 @@ describe('LocalPlaywrightSession', () => {
         ['https://example.com/', 'off_allowlist', true],
         ['https://example.com/', 'off_allowlist', true],
       ]);
+    } finally {
+      await s.close();
+    }
+  }, 30_000);
+
+  it('blocks redirects off the allowlist, including after an allowed hop, and follows allowed ones', async () => {
+    const s = await LocalPlaywrightSession.start({
+      constraints: desktop,
+      allowlist: [server.host],
+      blockPaymentUrls: true,
+    });
+    try {
+      await s.page.goto(`${server.url}/index`);
+      // The blocked hop fails to resolve; the session then puts the page back (which can
+      // itself abort a goto that's still settling, hence either error).
+      for (const path of ['/redirect-out', '/redirect-hop']) {
+        await expect(s.page.goto(`${server.url}${path}`)).rejects.toThrow(
+          /ERR_NAME_NOT_RESOLVED|ERR_ABORTED/,
+        );
+        await s.page.waitForURL(`${server.url}/index`);
+        await s.page.waitForLoadState('load');
+        await s.page.waitForTimeout(300);
+      }
+      expect(await s.page.title()).toBe('Fixture home');
+      expect(
+        s
+          .takeBlocked()
+          .filter((b) => b.navigation)
+          .map((b) => [b.url, b.reason]),
+      ).toEqual([
+        ['https://example.com/landed', 'off_allowlist'],
+        ['https://example.com/landed', 'off_allowlist'],
+      ]);
+      await s.page.goto(`${server.url}/redirect-in`);
+      expect(s.page.url()).toBe(`${server.url}/index`);
+      expect(await s.page.title()).toBe('Fixture home');
     } finally {
       await s.close();
     }

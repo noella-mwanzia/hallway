@@ -34,7 +34,10 @@ describe('allowlist', () => {
   });
 
   it('derives a default allowlist from the start URL', () => {
-    expect(defaultAllowlist('http://localhost:4100/signup')).toEqual(['localhost:4100']);
+    expect(defaultAllowlist('http://localhost:4100/signup')).toEqual([
+      'localhost:4100',
+      '127.0.0.1:4100',
+    ]);
     expect(defaultAllowlist('https://app.example.com/')).toEqual(['app.example.com']);
   });
 });

@@ -21,6 +21,7 @@ Isolates Playwright behind an interface, so we can switch to Browserbase later w
 
 **Notes**
 - `packages/agent/src/browser/`: `BrowserSession` interface (exposes a Playwright `Page`, which a hosted browser over CDP would also give) and `LocalPlaywrightSession`. Applies viewport/screen, `isMobile`, touch, locale + `Accept-Language`, time zone, CDP network throttling (`4g`, `3g`, `slow-3g` in `network.ts`), and `mouseEnabled = false` for `keyboard_only` (the tools enforce it, HW-103). Trace (screenshots + snapshots) and video go to `artifactsDir`; artifact problems are collected in `warnings` instead of crashing.
+- Network-level guard (added in HW-104 after the end-to-end run showed redirects slipping past the route): Chromium starts with `--host-resolver-rules="MAP * ~NOTFOUND, EXCLUDE <each allowlisted host>"`, so nothing else resolves, redirects and workers included. A refused redirect is recorded and the page is put back. Tested with an off-site redirect, an allowed hop followed by an off-site one, and an allowed redirect.
 - Guard: one context-level route. Off-allowlist and (by default) payment URLs are aborted and recorded as `{url, reason, navigation}`. Main-frame navigations abort with `ERR_ABORTED` so the persona stays on its page; the first version used `blockedbyclient`, which swapped in Chrome's error page and stranded the agent. Popups are closed and recorded.
 - `@hallway/shared/allowlist.ts`: `hostMatches` / `isAllowed` / `isPaymentUrl` / `defaultAllowlist` (13 tests, including `example.com.evil.test` and `evil-example.com` look-alikes). Reused by domain verification later.
 - `test/browser.test.ts` (5 tests, 3 consecutive green runs): off-allowlist `goto`, link click and image all blocked and reported, page stays put; `/checkout` blocked on an allowed host and reachable when `blockPaymentUrls: false`; a 150 KB page loads in tens of ms unthrottled vs > 3 s on slow 3G (asserted > 10×); viewport/locale/time zone/touch/keyboard-only seen from inside the page; `trace.zip` and `video.webm` written.
@@ -67,7 +68,7 @@ The agent's eyes. Quality here decides both cost and accuracy.
 - `test/tools.test.ts` (17 tests) against `test/fixtures/pages/tools.html`: one or more per tool, a failure table (stale ref, bad ref, both/neither of ref/text, missing text, unknown tool, invalid key) all `is_error`, keyboard-only click refused, and the definitions' strictness.
 
 ### HW-104 · Persona agent loop
-**Size:** L · **Depends on:** HW-103 · **Status:** todo
+**Size:** L · **Depends on:** HW-103 · **Status:** done (offline)
 
 **Scope**
 - `runPersona(config, persona)` using the Anthropic SDK tool runner with the default model, explicit `effort`, `tool_choice: auto`, and `fallbacks: "default"`
@@ -77,9 +78,17 @@ The agent's eyes. Quality here decides both cost and accuracy.
 - Handles `refusal` / `max_tokens` stop reasons
 
 **Acceptance**
-- [ ] Completes the clean demo-buggy flow with outcome `succeeded`
-- [ ] `cache_read_input_tokens` > 0 from the second turn on
-- [ ] Hitting each limit gives a clean `blocked` result
+- [x] Completes the clean demo-buggy flow with outcome `succeeded` (verified offline; live check queued in the owner inbox)
+- [x] `cache_read_input_tokens` > 0 from the second turn on (verified offline; live check queued)
+- [x] Hitting each limit gives a clean `blocked` result
+
+**Notes**
+- `packages/agent/src/agent/loop.ts`: `runPersona()` runs its own add-only tool loop over `ModelClient` instead of the SDK tool runner, so the identical code runs against `FakeModel` offline and `LiveModel` live (decision 012). Requests: the default model, explicit `effort` (default `medium`), tools in a fixed order with `strict: true`, `tool_choice: auto`, task budget; `LiveModel` adds `fallbacks: "default"` and top-level `cache_control`.
+- Prompt order for caching: tools → a system prompt that is identical for every persona and run (`prompt.ts`) → persona brief + goal + first snapshot in the first user turn → add-only history. Per-turn usage, cache reads and cost are reported through `RunObserver.onTurn` and the log.
+- Limits: `maxSteps` (agent steps, after the opening navigate), wall clock (also aborts the model call), dollar cap, task budget (output tokens + tool-result tokens). `refusal`, `max_tokens` (one retry with a nudge), a model that stops calling tools (two nudges), and model errors all end as `blocked` with a reason; nothing throws out of `runPersona`, and the browser is always closed.
+- Secrets: every step, issue, outcome and the returned transcript pass through a redactor built from the run's secret credentials (tested in HW-105).
+- Offline proof: `test/loop.test.ts` runs the real loop, browser and built demo-buggy with a scripted `FakeModel` policy (`test/support/scripted.ts`) that reads each snapshot and walks sign up → onboarding → create task → `finish(succeeded)`. 18 steps, no tool errors; turn 1 has 0 cache reads and every later turn has more than 0 (FakeModel only counts a cache read when the new prompt starts with the previous one byte for byte, so this also proves the history is append-only); every request had the same system prompt, tools, model and effort. Eight limit tests (steps, time, dollars, task budget, refusal, max_tokens, chatty model, model error) plus issue/finish ordering. 9 passed.
+- The end-to-end run found three real problems, all fixed here: (1) **redirects escaped the allowlist**: Playwright routes don't see redirect hops, so a redirect could carry the page to another host. The session now launches Chromium with `--host-resolver-rules` that let only allowlisted hosts resolve (Chromium applies them to IP literals too), and puts the page back if a redirect is refused (HW-101 notes and test updated). (2) The action "settle" wait returned before client-side navigations started, so results said "Nothing visible changed" after a link click; it now waits for a quiet DOM and no in-flight requests (cap 4 s), and `navigate` waits for `load`. (3) demo-buggy's `?clean=1` redirect turned `127.0.0.1` into `localhost` (Next.js rewrites redirect hosts); the middleware now sets the cookie without redirecting, and `defaultAllowlist` treats `localhost`/`127.0.0.1` as one host.
 
 ### HW-105 · Test credentials per run
 **Size:** S · **Depends on:** HW-104 · **Status:** todo

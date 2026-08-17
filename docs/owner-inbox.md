@@ -10,7 +10,7 @@ Everything that needs the owner, collected here so they're only contacted once, 
 
 Commands the owner runs with their own API key (`HALLWAY_LIVE=1`). Each one says which ticket or gate it closes and roughly what it costs.
 
-*(none yet)*
+1. **HW-104: one live persona run on clean demo-buggy.** Checks the real model completes the flow and that cache reads appear from turn 2. The command arrives with the CLI (HW-108) and is written out in full under HW-108 below. Expect roughly 15–30 turns, about $0.30–$1.00 on the default model.
 
 ## Accounts to create
 

@@ -14,6 +14,17 @@ export interface FixtureServer {
 export async function startFixtureServer(): Promise<FixtureServer> {
   const server: Server = createServer((req, res) => {
     const path = new URL(req.url ?? '/', 'http://x').pathname;
+    if (path === '/redirect-out' || path === '/redirect-in' || path === '/redirect-hop') {
+      const to =
+        path === '/redirect-out'
+          ? 'https://example.com/landed'
+          : path === '/redirect-hop'
+            ? '/redirect-out'
+            : '/index';
+      res.writeHead(302, { location: to });
+      res.end();
+      return;
+    }
     if (path === '/big') {
       res.writeHead(200, { 'content-type': 'text/html' });
       res.end(`<!doctype html><title>Big</title><h1>Big page</h1><p>${'x'.repeat(150_000)}</p>`);

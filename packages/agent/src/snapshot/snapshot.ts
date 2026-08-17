@@ -357,6 +357,13 @@ function tidy(lines: Line[]): void {
       lines.splice(i + 1, 1);
     }
   }
+  // A label's text right before its own control repeats the control's name.
+  for (let i = lines.length - 2; i >= 0; i--) {
+    const a = lines[i]!;
+    const b = lines[i + 1]!;
+    if (a.role === 'text' && b.ref && a.depth === b.depth && a.text && b.name.startsWith(a.text))
+      lines.splice(i, 1);
+  }
   for (let i = lines.length - 1; i >= 0; i--) {
     const l = lines[i]!;
     const next = lines[i + 1];

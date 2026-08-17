@@ -11,11 +11,30 @@ import type {
   SessionArtifacts,
 } from './types';
 
+/**
+ * Chromium host resolver rules that only let allowlisted hosts resolve. In Chromium the rules
+ * apply to IP literals too, so a redirect to a bare IP is blocked as well.
+ */
+export function hostResolverRules(allowlist: readonly string[]): string {
+  const hosts = new Set<string>();
+  for (const p of allowlist) {
+    hosts.add(
+      p
+        .trim()
+        .toLowerCase()
+        .replace(/:\d{1,5}$/, '')
+        .replace(/^\[|\]$/g, ''),
+    );
+  }
+  return ['MAP * ~NOTFOUND', ...[...hosts].map((h) => `EXCLUDE ${h}`)].join(', ');
+}
+
 export class LocalPlaywrightSession implements BrowserSession {
   readonly blocked: BlockedRequest[] = [];
   /** Non-fatal problems while saving artifacts. */
   readonly warnings: string[] = [];
   private cursor = 0;
+  private restorePending = false;
   private closed = false;
 
   private constructor(
@@ -36,7 +55,12 @@ export class LocalPlaywrightSession implements BrowserSession {
   static async start(options: BrowserSessionOptions): Promise<LocalPlaywrightSession> {
     const c = options.constraints;
     if (options.artifactsDir) await mkdir(options.artifactsDir, { recursive: true });
-    const browser = await chromium.launch({ headless: !options.headed });
+    // Network-level allowlist: every hostname not on the allowlist resolves to nothing. This also
+    // covers what the route below can't see: redirect hops, workers and sockets.
+    const browser = await chromium.launch({
+      headless: !options.headed,
+      args: [`--host-resolver-rules=${hostResolverRules(options.allowlist)}`],
+    });
     const record = options.artifactsDir && options.video !== false;
     const context = await browser.newContext({
       viewport: c.viewport,
@@ -57,6 +81,25 @@ export class LocalPlaywrightSession implements BrowserSession {
     const page = await context.newPage();
     const session = new LocalPlaywrightSession(browser, context, page, options);
     await context.route('**/*', (route) => session.guard(route));
+    // Backstop: a main-frame navigation that still ends up off the allowlist (a redirect to a
+    // blocked host fails to resolve) is recorded, and the persona is put back where it was.
+    page.on('requestfailed', (req) => {
+      if (!req.isNavigationRequest() || req.frame() !== page.mainFrame()) return;
+      if (req.redirectedFrom() && !isAllowed(options.allowlist, req.url())) {
+        session.record(req.url(), 'off_allowlist', true);
+        session.restorePending = true;
+      }
+    });
+    page.on('framenavigated', (frame) => {
+      if (
+        frame !== page.mainFrame() ||
+        !session.restorePending ||
+        !frame.url().startsWith('chrome-error://')
+      )
+        return;
+      session.restorePending = false;
+      void page.goBack({ waitUntil: 'domcontentloaded' }).catch(() => undefined);
+    });
     // A popup to anywhere is closed; the agent works in one tab. Same-site popups are reported too.
     context.on('page', (p) => {
       if (p !== page) {

@@ -63,8 +63,11 @@ export function isPaymentUrl(rawUrl: string): boolean {
   return PAYMENT_URL_PATTERNS.some((re) => re.test(url.pathname) || re.test(url.hostname));
 }
 
-/** The default allowlist for a start URL: its host and port. */
+const LOOPBACK = ['localhost', '127.0.0.1'];
+
+/** The default allowlist for a start URL: its host and port (loopback names count as one host). */
 export function defaultAllowlist(startUrl: string): string[] {
   const u = new URL(startUrl);
-  return [u.port ? `${u.hostname}:${u.port}` : u.hostname];
+  const hosts = LOOPBACK.includes(u.hostname) ? LOOPBACK : [u.hostname];
+  return hosts.map((h) => (u.port ? `${h}:${u.port}` : h));
 }

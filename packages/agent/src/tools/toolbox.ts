@@ -85,8 +85,22 @@ export function toolDefinitions(options: { credentials: boolean }): ToolDefiniti
 
 export class Toolbox {
   private readonly browserDialogs: string[] = [];
+  private inflight = 0;
+  private lastNetworkActivity = 0;
 
   constructor(private readonly ctx: ToolContext) {
+    const page = ctx.session.page;
+    const started = () => {
+      this.inflight += 1;
+      this.lastNetworkActivity = Date.now();
+    };
+    const ended = () => {
+      this.inflight = Math.max(0, this.inflight - 1);
+      this.lastNetworkActivity = Date.now();
+    };
+    page.on('request', started);
+    page.on('requestfinished', ended);
+    page.on('requestfailed', ended);
     ctx.session.page.on('dialog', (d: Dialog) => {
       this.browserDialogs.push(`${d.type()} "${d.message()}"`);
       // A person would read it and press OK.
@@ -286,8 +300,9 @@ export class Toolbox {
             `Blocked by Hallway: ${target} is a payment page (payments are off in test runs).`,
           );
         }
+        // 'load', so scripts have run (and apps have hydrated) before the persona acts.
         const res = await page.goto(target, {
-          waitUntil: 'domcontentloaded',
+          waitUntil: 'load',
           timeout: this.timeout * 6,
         });
         return `Went to ${target}${res && res.status() >= 400 ? ` (HTTP ${res.status()})` : ''}.`;
@@ -328,14 +343,37 @@ export class Toolbox {
     }
   }
 
+  /**
+   * Waits until the page has calmed down: at least 250 ms, then until the DOM has been still for
+   * 300 ms and no request has been in flight for 400 ms (client-side navigations start after the
+   * click returns), at most 4 s. On a slow network the cap wins and the persona sees what's there.
+   */
   private async settle(): Promise<void> {
+    const start = Date.now();
+    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    await sleep(250);
+    while (Date.now() - start < 4_000) {
+      const quietDom = await this.page
+        .evaluate(() => {
+          const w = window as unknown as { __hallwayLastMutation?: number };
+          if (w.__hallwayLastMutation === undefined) {
+            w.__hallwayLastMutation = Date.now();
+            new MutationObserver(() => (w.__hallwayLastMutation = Date.now())).observe(document, {
+              subtree: true,
+              childList: true,
+              attributes: true,
+              characterData: true,
+            });
+          }
+          return Date.now() - w.__hallwayLastMutation >= 300;
+        })
+        .catch(() => false);
+      if (quietDom && this.inflight === 0 && Date.now() - this.lastNetworkActivity >= 400) break;
+      await sleep(50);
+    }
     await this.page
       .waitForLoadState('domcontentloaded', { timeout: this.timeout })
       .catch(() => undefined);
-    await Promise.race([
-      this.page.waitForLoadState('networkidle', { timeout: 1_500 }).catch(() => undefined),
-      new Promise((r) => setTimeout(r, 1_500)),
-    ]);
   }
 
   private async state(): Promise<PageState> {
