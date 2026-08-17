@@ -49,7 +49,7 @@ The agent's eyes. Quality here decides both cost and accuracy.
 - Tests: `test/snapshot.test.ts` (5, against the real built demo-buggy started by `test/support/demo-buggy.ts`): dashboard < 3k tokens with exactly three unnamed buttons; named in clean mode; refs fill fields and stale refs throw; CTA `[below fold]` and log-in alert `[off-screen]` at 375px; a typed password never appears. `test/snapshot-truncation.test.ts`: a 400-item page with a cookie dialog is trimmed to ≤ 1500 tokens and keeps the dialog's buttons.
 
 ### HW-103 · Agent tools
-**Size:** M · **Depends on:** HW-102 · **Status:** todo
+**Size:** M · **Depends on:** HW-102 · **Status:** done
 
 **Scope**
 - Zod-defined tools (`strict: true`): `snapshot`, `click`, `type`, `press`, `select`, `navigate`, `back`, `scroll`, `screenshot`, `report_issue`, `finish`
@@ -57,8 +57,14 @@ The agent's eyes. Quality here decides both cost and accuracy.
 - `report_issue` attaches the current step index + an automatic screenshot
 
 **Acceptance**
-- [ ] Each tool has a unit test against a fixture page
-- [ ] Failed actions come back as `is_error` tool results, never crashes
+- [x] Each tool has a unit test against a fixture page
+- [x] Failed actions come back as `is_error` tool results, never crashes
+
+**Notes**
+- `packages/agent/src/tools/`: Zod input schemas for `snapshot`, `click`, `type`, `press`, `select`, `navigate`, `back`, `scroll`, `screenshot`, `fill_credential` (HW-105 uses it), `report_issue`, `finish`. Strict-tool friendly: every property required, "optional" ones nullable; `toolDefinitions()` emits draft-7 JSON Schema with `additionalProperties: false` and `strict: true`, in a fixed order so the prompt prefix caches.
+- `Toolbox.run(name, input)` never throws: unknown tools, bad input, stale refs, timeouts and Playwright errors all return `{isError: true, summary}` with the first line of the error (no stack). Action results say what changed: new URL/title, dialog opened/closed, new alert/status text, focus (for keyboard personas), "Nothing visible changed on the page" when the click did nothing, guard blocks, and browser `alert()`s (dismissed like a person would). No snapshot unless asked.
+- `report_issue` stores the step index and an automatic screenshot (via a `ScreenshotSink`; `DirScreenshotSink` writes `screenshots/step-NNN-<kind>.png`). `navigate` refuses off-allowlist and payment URLs before requesting them. `click` refuses for keyboard-only personas; `click({text})` reaches clickable things with no role (needed for bug 4's span).
+- `test/tools.test.ts` (17 tests) against `test/fixtures/pages/tools.html`: one or more per tool, a failure table (stale ref, bad ref, both/neither of ref/text, missing text, unknown tool, invalid key) all `is_error`, keyboard-only click refused, and the definitions' strictness.
 
 ### HW-104 · Persona agent loop
 **Size:** L · **Depends on:** HW-103 · **Status:** todo

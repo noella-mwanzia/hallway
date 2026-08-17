@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tools fixture</title>
+  </head>
+  <body>
+    <main>
+      <h1>Tools fixture</h1>
+      <label>Name <input id="name" type="text" /></label>
+      <label>Secret <input id="secret" type="password" /></label>
+      <label
+        >Colour
+        <select id="colour">
+          <option value="r">Red</option>
+          <option value="g">Green</option>
+        </select>
+      </label>
+      <button
+        id="greet"
+        onclick="document.getElementById('out').textContent = 'Hello, ' + document.getElementById('name').value"
+      >
+        Greet
+      </button>
+      <button id="dead">Does nothing</button>
+      <button onclick="document.getElementById('dlg').hidden = false">Open dialog</button>
+      <button onclick="alert('Are you sure?')">Alert me</button>
+      <span
+        onclick="document.getElementById('out').textContent = 'span clicked'"
+        style="cursor: pointer"
+        >Close me</span
+      >
+      <form
+        onsubmit="event.preventDefault(); document.getElementById('out').textContent = 'submitted ' + document.getElementById('q').value"
+      >
+        <label>Search <input id="q" type="text" /></label>
+      </form>
+      <p id="out" role="status"></p>
+      <a href="/index">Go home</a>
+      <div style="height: 3000px">Tall content</div>
+      <p>Bottom of the page</p>
+    </main>
+    <div id="dlg" role="dialog" aria-label="Settings" hidden><button>OK</button></div>
+  </body>
+</html>
