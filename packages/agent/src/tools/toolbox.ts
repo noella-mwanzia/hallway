@@ -350,25 +350,36 @@ export class Toolbox {
    */
   private async settle(): Promise<void> {
     const start = Date.now();
+    const cap = 4_000;
     const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
     await sleep(250);
-    while (Date.now() - start < 4_000) {
-      const quietDom = await this.page
-        .evaluate(() => {
-          const w = window as unknown as { __hallwayLastMutation?: number };
-          if (w.__hallwayLastMutation === undefined) {
-            w.__hallwayLastMutation = Date.now();
-            new MutationObserver(() => (w.__hallwayLastMutation = Date.now())).observe(document, {
+    // One in-page wait for a still DOM (keeps the trace readable), then network quiet from here.
+    await this.page
+      .evaluate(
+        (budget) =>
+          new Promise<void>((resolve) => {
+            let last = Date.now();
+            const obs = new MutationObserver(() => (last = Date.now()));
+            obs.observe(document, {
               subtree: true,
               childList: true,
               attributes: true,
               characterData: true,
             });
-          }
-          return Date.now() - w.__hallwayLastMutation >= 300;
-        })
-        .catch(() => false);
-      if (quietDom && this.inflight === 0 && Date.now() - this.lastNetworkActivity >= 400) break;
+            const t0 = Date.now();
+            const tick = () => {
+              if (Date.now() - last >= 300 || Date.now() - t0 >= budget) {
+                obs.disconnect();
+                resolve();
+              } else setTimeout(tick, 50);
+            };
+            tick();
+          }),
+        Math.max(0, cap - (Date.now() - start)),
+      )
+      .catch(() => undefined);
+    while (Date.now() - start < cap) {
+      if (this.inflight === 0 && Date.now() - this.lastNetworkActivity >= 400) break;
       await sleep(50);
     }
     await this.page

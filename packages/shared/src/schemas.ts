@@ -278,3 +278,30 @@ export const AnswerKey = z
     path: ['bugs'],
   });
 export type AnswerKey = z.infer<typeof AnswerKey>;
+
+// ---------------------------------------------------------------- run files on disk (HW-106)
+
+/** `result.json` for one persona in one run. */
+export const PersonaRunRecord = z.strictObject({
+  runId: z.string().min(1),
+  personaId: Slug,
+  personaName: z.string().min(1),
+  url: z.string().min(1),
+  goal: z.string().min(1),
+  outcome: PersonaOutcome,
+  startedAt: z.iso.datetime(),
+  endedAt: z.iso.datetime(),
+  durationMs: z.number().int().min(0),
+  stepCount: z.number().int().min(0),
+  issueCount: z.number().int().min(0),
+  costUsd: z.number().min(0),
+  files: z.strictObject({
+    steps: z.string(),
+    issues: z.string(),
+    usage: z.string(),
+    trace: z.string().optional(),
+    video: z.string().optional(),
+    transcript: z.string(),
+  }),
+});
+export type PersonaRunRecord = z.infer<typeof PersonaRunRecord>;

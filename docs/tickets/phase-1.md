@@ -110,15 +110,20 @@ Decides open question 4 for now.
 - `test/credentials.test.ts` (3): a scripted run logs into demo-buggy's seed account with `fill_credential`, including a careless model that writes the password into its own text; the password string appears nowhere in the result, steps, transcript or logs, nor in any request sent to the model, and `[redacted:password]` does. A `storageState` saved after an API login starts the run on `/dashboard` with the seed tasks visible. The redactor replaces only secrets, longest first.
 
 ### HW-106 · Step log + artifacts
-**Size:** M · **Depends on:** HW-104 · **Status:** todo
+**Size:** M · **Depends on:** HW-104 · **Status:** done
 
 **Scope**
 - `.hallway/runs/<runId>/<persona>/`: `steps.jsonl`, `issues.json`, `screenshots/`, `trace.zip`, `video.webm`, `usage.json` (tokens, cache hits, $)
 - Every file validates against the shared schemas
 
 **Acceptance**
-- [ ] `npx playwright show-trace` opens the trace
-- [ ] `usage.json` cost matches a hand calculation from the token counts
+- [x] `npx playwright show-trace` opens the trace
+- [x] `usage.json` cost matches a hand calculation from the token counts
+
+**Notes**
+- `RunRecorder` interface (`start`, `onStep` as steps happen, `finish`) and `JsonlRunRecorder`, which writes `.hallway/runs/<runId>/<personaId>/`: `steps.jsonl` (appended in order as each step happens), `issues.json`, `usage.json`, `transcript.json` (redacted, images replaced by a placeholder), `result.json` (new `PersonaRunRecord` schema in `@hallway/shared`), plus `screenshots/`, `trace.zip`, `video.webm` from the session. Everything is parsed with the shared schemas before it is written. `runPersonaToDir()` wires the recorder, screenshot sink and artifacts dir together for the CLI.
+- `test/run-to-dir.test.ts`: a scripted run on demo-buggy (with one reported issue) writes every file; each parses with its schema; the issue's screenshot file exists; `usage.json` cost equals `(in×4 + out×20 + cache read×0.20 + cache write×5) / 1M` to within $0.00001; `trace.zip` contains `trace.trace` and `trace.network`; the video is over 10 KB.
+- show-trace: ran `playwright show-trace -h 127.0.0.1 -p 9323 <run>/trace.zip` and loaded the viewer in a headless browser: filmstrip of the whole run, the action list and 33 network entries. That check also showed the settle wait's polling cluttering the trace with `page.evaluate` calls, so the settle now does one in-page wait per action.
 
 ### HW-107 · Starter personas
 **Size:** S · **Depends on:** HW-003 · **Status:** todo
