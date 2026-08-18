@@ -20,7 +20,7 @@ Commands the owner runs with their own API key (`HALLWAY_LIVE=1`). Each one says
 
 Choices made during the build. Change any you disagree with.
 
-*(none yet)*
+- **Open question 4, sign-in for target apps:** test credentials per run (typed by a tool, never shown to the model, redacted everywhere) plus an optional saved `storageState`. DECISIONS.md 014.
 
 ## Other
 

@@ -169,7 +169,7 @@ export async function runPersona(opts: RunPersonaOptions): Promise<PersonaRunRes
       role: 'user',
       content: [
         { type: 'text', text: personaBrief(persona, config) },
-        { type: 'text', text: `The page is open. Here is what you see:\n\n${snap.text}` },
+        { type: 'text', text: redact(`The page is open. Here is what you see:\n\n${snap.text}`) },
       ],
     });
 

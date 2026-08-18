@@ -40,3 +40,6 @@ The persona loop is a small hand-written tool loop rather than the SDK's tool ru
 
 ## 013: The allowlist is enforced at DNS level in the browser (2026-08-17)
 Playwright routes don't see redirect hops, so a route-only guard let a redirect carry a persona to another site. Each session's Chromium now starts with `--host-resolver-rules` that make every host except the allowlisted ones fail to resolve (this covers redirects, workers, sockets and IP literals); the route still blocks first requests, other ports and payment paths, and gives clean results. A hosted browser (HW-401) would need the equivalent (a proxy or the provider's network controls).
+
+## 014: Sign-in for target apps: test credentials per run, optional storageState (2026-08-18)
+Open question 4. A run carries test credentials (`RunConfig.credentials`); the agent types them with `fill_credential` without ever seeing the values, and every secret is redacted from prompts, results, logs and transcripts. A saved Playwright `storageState` can start a run already signed in. Revisit if apps with MFA or SSO need a recorded signed-in state per persona.

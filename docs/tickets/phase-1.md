@@ -91,7 +91,7 @@ The agent's eyes. Quality here decides both cost and accuracy.
 - The end-to-end run found three real problems, all fixed here: (1) **redirects escaped the allowlist**: Playwright routes don't see redirect hops, so a redirect could carry the page to another host. The session now launches Chromium with `--host-resolver-rules` that let only allowlisted hosts resolve (Chromium applies them to IP literals too), and puts the page back if a redirect is refused (HW-101 notes and test updated). (2) The action "settle" wait returned before client-side navigations started, so results said "Nothing visible changed" after a link click; it now waits for a quiet DOM and no in-flight requests (cap 4 s), and `navigate` waits for `load`. (3) demo-buggy's `?clean=1` redirect turned `127.0.0.1` into `localhost` (Next.js rewrites redirect hosts); the middleware now sets the cookie without redirecting, and `defaultAllowlist` treats `localhost`/`127.0.0.1` as one host.
 
 ### HW-105 · Test credentials per run
-**Size:** S · **Depends on:** HW-104 · **Status:** todo
+**Size:** S · **Depends on:** HW-104 · **Status:** done
 
 Decides open question 4 for now.
 
@@ -100,7 +100,14 @@ Decides open question 4 for now.
 - Optional `storageState` file to start already signed in
 
 **Acceptance**
-- [ ] The password never appears in the transcript or the logs (test greps for it)
+- [x] The password never appears in the transcript or the logs (test greps for it)
+
+**Notes**
+- Decides open question 4 for now: **test credentials per run, plus an optional `storageState` to start signed in** (decision 014).
+- `RunConfig.credentials` (`{field, value, secret}`); the persona brief lists the field names only, and the `fill_credential(ref, field)` tool types the value into the field. Its result says which field was filled, never the value.
+- Redaction: every secret value is replaced by `[redacted:<field>]` in steps, issues, outcomes, log lines, tool results sent to the model, the opening snapshot (fixed here: it wasn't redacted before) and the returned transcript.
+- `RunConfig.storageState` is passed to the browser context.
+- `test/credentials.test.ts` (3): a scripted run logs into demo-buggy's seed account with `fill_credential`, including a careless model that writes the password into its own text; the password string appears nowhere in the result, steps, transcript or logs, nor in any request sent to the model, and `[redacted:password]` does. A `storageState` saved after an API login starts the run on `/dashboard` with the seed tasks visible. The redactor replaces only secrets, longest first.
 
 ### HW-106 · Step log + artifacts
 **Size:** M · **Depends on:** HW-104 · **Status:** todo
