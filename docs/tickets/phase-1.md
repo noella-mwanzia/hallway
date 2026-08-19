@@ -126,14 +126,19 @@ Decides open question 4 for now.
 - show-trace: ran `playwright show-trace -h 127.0.0.1 -p 9323 <run>/trace.zip` and loaded the viewer in a headless browser: filmstrip of the whole run, the action list and 33 network entries. That check also showed the settle wait's polling cluttering the trace with `page.evaluate` calls, so the settle now does one in-page wait per action.
 
 ### HW-107 · Starter personas
-**Size:** S · **Depends on:** HW-003 · **Status:** todo
+**Size:** S · **Depends on:** HW-003 · **Status:** done
 
 **Scope**
 - Three personas in `packages/agent/personas/*.yaml`: `impatient-mobile` (375px, 4G, skims), `keyboard-only` (accessibility, never uses the mouse), `careful-first-timer` (desktop, reads everything, cautious)
 - A loader that validates them with the shared schema
 
 **Acceptance**
-- [ ] Each persona file loads, and its constraints are visibly applied in the trace
+- [x] Each persona file loads, and its constraints are visibly applied in the trace
+
+**Notes**
+- `packages/agent/personas/`: `impatient-mobile` (375×812, touch, 4G, retries once, gives up after 5 steps without progress), `keyboard-only` (1280×800, `keyboard_only`, en-GB), `careful-first-timer` (1366×768, mouse, reads everything). Prose personalities describe how each person behaves, never what the app gets wrong.
+- `src/personas/loader.ts`: `loadPersona(idOrPath)`, `listBuiltinPersonas()`, `loadPersonaFile()`; YAML or JSON, validated with the shared `Persona` schema, with errors that list each bad field. The folder is found from `src/` or `dist/`, and shipped in `files`.
+- `test/personas.test.ts` (6): all three load; bad files and unknown ids explain themselves; a **leak check** fails if a personality mentions any planted-bug wording (it caught "expect Escape to close dialogs" in the first keyboard-only draft, which primed bug 4; reworded to "the usual keyboard conventions"); and for each persona a traced session shows its viewport, locale and touch from inside the page, and the trace's `context-options` record has the persona's viewport, locale, time zone and `isMobile`.
 
 ### HW-108 · `hallway run` CLI
 **Size:** M · **Depends on:** HW-104, HW-106, HW-107 · **Status:** todo
