@@ -71,6 +71,14 @@ describe('tools', () => {
     );
   });
 
+  it('does not report a message the user cannot see (off-screen alert)', async () => {
+    await box.run('snapshot', {});
+    const out = ok(
+      await box.run('click', { ref: await ref('button', 'Hidden alert'), text: null }),
+    );
+    expect(out).not.toContain('You cannot see me');
+  });
+
   it('click that does nothing says so', async () => {
     await box.run('snapshot', {});
     expect(

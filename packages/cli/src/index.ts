@@ -1,3 +1,3 @@
-import { HALLWAY_VERSION } from '@hallway/shared';
-
-export const cliPackage = { name: '@hallway/cli', version: HALLWAY_VERSION } as const;
+export * from './program';
+export * from './commands/run';
+export * from './output';

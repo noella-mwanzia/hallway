@@ -1,52 +1,9 @@
-import type { Message, ScriptContext, ScriptedResponse, ScriptFn } from '../../src/model';
+import type { ScriptFn } from '../../src/model';
+import { latestSnapshot, refFor, reply } from '../../src/offline';
 
-/** The most recent snapshot text the model has been shown. */
-export function latestSnapshot(messages: readonly Message[]): string {
-  for (let i = messages.length - 1; i >= 0; i--) {
-    const m = messages[i]!;
-    if (m.role !== 'user' || typeof m.content === 'string') continue;
-    for (let j = m.content.length - 1; j >= 0; j--) {
-      const b = m.content[j]!;
-      const text =
-        b.type === 'text'
-          ? b.text
-          : b.type === 'tool_result' && typeof b.content === 'string'
-            ? b.content
-            : '';
-      const at = text.indexOf('Page: ');
-      if (at >= 0) return text.slice(at);
-    }
-  }
-  return '';
-}
-
-export function refFor(snapshot: string, role: string, name: RegExp | string): string | undefined {
-  for (const line of snapshot.split('\n')) {
-    const m = /- (\S+)(?: "((?:[^"\\]|\\.)*)")? \[ref=(e\d+)\]/.exec(line);
-    if (!m || m[1] !== role) continue;
-    const n = (m[2] ?? '').replace(/\\"/g, '"');
-    // A label may be followed by hint text inside the same <label>.
-    if (typeof name === 'string' ? n === name || n.startsWith(`${name} `) : name.test(n))
-      return m[3];
-  }
-  return undefined;
-}
+export { latestSnapshot, refFor, reply };
 
 type Call = { name: string; input: Record<string, unknown> };
-
-export function reply(ctx: ScriptContext, thought: string, calls: Call[]): ScriptedResponse {
-  return {
-    content: [
-      { type: 'text', text: thought },
-      ...calls.map((c, i) => ({
-        type: 'tool_use' as const,
-        id: `toolu_${ctx.turn}_${i}`,
-        name: c.name,
-        input: c.input,
-      })),
-    ],
-  };
-}
 
 const snapshot: Call = { name: 'snapshot', input: {} };
 const click = (ref: string | undefined): Call => ({

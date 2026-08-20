@@ -141,15 +141,23 @@ Decides open question 4 for now.
 - `test/personas.test.ts` (6): all three load; bad files and unknown ids explain themselves; a **leak check** fails if a personality mentions any planted-bug wording (it caught "expect Escape to close dialogs" in the first keyboard-only draft, which primed bug 4; reworded to "the usual keyboard conventions"); and for each persona a traced session shows its viewport, locale and touch from inside the page, and the trace's `context-options` record has the persona's viewport, locale, time zone and `isMobile`.
 
 ### HW-108 · `hallway run` CLI
-**Size:** M · **Depends on:** HW-104, HW-106, HW-107 · **Status:** todo
+**Size:** M · **Depends on:** HW-104, HW-106, HW-107 · **Status:** done (offline)
 
 **Scope**
 - `packages/cli`: `hallway run --url --goal --persona [--allow <domain>...] [--max-steps] [--headed]`
 - Live terminal output: one line per step, issues highlighted, final summary (outcome, issues by severity, cost, time)
 
 **Acceptance**
-- [ ] Phase 1 gate command works end to end against demo-buggy
-- [ ] `--headed` lets you watch the browser
+- [x] Phase 1 gate command works end to end against demo-buggy (verified offline; live run queued in the owner inbox)
+- [x] `--headed` lets you watch the browser (verified offline: the flag parses and launches a headed browser; watching it is part of the owner's live check)
+
+**Notes**
+- `packages/cli`: `hallway run --url --goal --persona [--allow <domain>...] [--max-steps] [--max-minutes] [--max-cost] [--effort] [--headed] [--verbose] [--out] [--run-id] [--script]`, via commander. `pnpm hallway …` at the root runs it from source (`node --conditions=source --import tsx`); the package also builds a `hallway` bin.
+- Model choice follows Rule 1: `HALLWAY_LIVE=1` (plus a key) → the live client; otherwise **offline**, with a banner saying so: a hand-written fixture with `--script`, or by default the `explorerScript` stand-in (`packages/agent/src/offline`), which fills fields and tries links/buttons it hasn't tried, then finishes. It never invents issues. Simulated cost is labelled as such.
+- Live terminal output: one line per step (tool, input, first meaningful result line, errors in red), the persona's thought above it, issues highlighted by severity as they're reported, `--verbose` adds per-turn tokens/cache reads/cost, and a final summary (outcome, issues by severity, steps, cost, time, files, the show-trace command).
+- Also fixed here: action results reported any new `role=alert` text, even one positioned off-screen, which would have told the persona about bug 3. Only alerts a person could see are reported now (new test in `tools.test.ts`).
+- `test/run-command.test.ts` (7): config (start host always allowed, extra domains, limits), offline by default / live refused without a key, argument parsing including `--headed`, and the gate command end to end for each of the three personas against built demo-buggy (every artifact written, `result.json` valid, offline banner, step lines, summary, trace command), plus allowlist and step limit respected.
+- Manual run: `pnpm hallway run --url http://localhost:4100/ --goal "Sign up and create your first task" --persona impatient-mobile` → 18 steps in 5.3 s, files in `.hallway/runs/cli-smoke/impatient-mobile`.
 
 ### HW-109 · Phase 1 baseline
 **Size:** S · **Depends on:** HW-108 · **Status:** todo

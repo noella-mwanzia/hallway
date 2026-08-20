@@ -36,6 +36,10 @@
         <label>Search <input id="q" type="text" /></label>
       </form>
       <p id="out" role="status"></p>
+      <button onclick="document.getElementById('hidden-alert').textContent = 'You cannot see me'">
+        Hidden alert
+      </button>
+      <p id="hidden-alert" role="alert" style="position: fixed; left: 100vw; top: 10px"></p>
       <a href="/index">Go home</a>
       <div style="height: 3000px">Tall content</div>
       <p>Bottom of the page</p>

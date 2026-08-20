@@ -16,3 +16,4 @@ export * from './agent';
 export * from './recorder';
 export * from './run-to-dir';
 export * from './personas';
+export * from './offline';

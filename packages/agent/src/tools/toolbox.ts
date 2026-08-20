@@ -438,7 +438,13 @@ export class Toolbox {
           .filter(visible)
           .map((d) => name(d) || 'untitled');
         const alerts = [...document.querySelectorAll('[role=alert], [role=status], output')]
-          .filter((a) => a.id !== '__next-route-announcer__' && (a.textContent ?? '').trim() !== '')
+          // Only messages a person could actually see: on screen, not pushed off the edge.
+          .filter((a) => {
+            if (a.id === '__next-route-announcer__' || (a.textContent ?? '').trim() === '')
+              return false;
+            const r = a.getBoundingClientRect();
+            return visible(a) && r.right > 0 && r.left < window.innerWidth && r.bottom > 0;
+          })
           .map((a) => (a.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 200));
         const text = document.body?.innerText ?? '';
         let h = 0;

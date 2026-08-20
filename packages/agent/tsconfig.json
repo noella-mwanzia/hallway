@@ -1,8 +1,4 @@
 {
   "extends": "@hallway/config/tsconfig.base.json",
-  "compilerOptions": {
-    // Code passed to page.evaluate runs in the browser.
-    "lib": ["ES2023", "DOM", "DOM.Iterable"]
-  },
   "include": ["src", "test", "*.ts"]
 }

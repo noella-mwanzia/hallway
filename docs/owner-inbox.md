@@ -10,7 +10,11 @@ Everything that needs the owner, collected here so they're only contacted once, 
 
 Commands the owner runs with their own API key (`HALLWAY_LIVE=1`). Each one says which ticket or gate it closes and roughly what it costs.
 
-1. **HW-104: one live persona run on clean demo-buggy.** Checks the real model completes the flow and that cache reads appear from turn 2. The command arrives with the CLI (HW-108) and is written out in full under HW-108 below. Expect roughly 15–30 turns, about $0.30–$1.00 on the default model.
+1. **HW-104 + HW-108: one live persona on clean demo-buggy (Phase 1 gate).** Closes "completes with succeeded", "cache reads from turn 2" and "--headed lets you watch". In one terminal: `pnpm install && pnpm --filter demo-buggy build && pnpm --filter demo-buggy start`. In another:
+   ```bash
+   HALLWAY_LIVE=1 ANTHROPIC_API_KEY=<your key> pnpm hallway run --url "http://localhost:4100/?clean=1" --goal "Sign up and create your first task" --persona careful-first-timer --verbose --headed
+   ```
+   Check: the summary says `succeeded`; the `· turn N:` lines show `cache read` above 0 from turn 1 (the second turn) on; a browser window shows the run. Files land in `.hallway/runs/<run-id>/careful-first-timer/`. Expect 15–30 turns, roughly $0.30–$1.00 on the default model.
 
 ## Accounts to create
 

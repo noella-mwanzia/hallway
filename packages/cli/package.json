@@ -18,13 +18,19 @@
   },
   "dependencies": {
     "@hallway/agent": "workspace:*",
-    "@hallway/shared": "workspace:*"
+    "@hallway/shared": "workspace:*",
+    "commander": "12.1.0"
   },
   "devDependencies": {
     "@hallway/config": "workspace:*",
     "@types/node": "22.20.7",
     "tsup": "8.5.1",
+    "tsx": "4.20.6",
     "typescript": "5.9.3",
-    "vitest": "3.2.7"
+    "vitest": "3.2.7",
+    "demo-buggy": "workspace:*"
+  },
+  "bin": {
+    "hallway": "./dist/bin.js"
   }
 }
