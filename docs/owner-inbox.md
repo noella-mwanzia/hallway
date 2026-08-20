@@ -15,6 +15,11 @@ Commands the owner runs with their own API key (`HALLWAY_LIVE=1`). Each one says
    HALLWAY_LIVE=1 ANTHROPIC_API_KEY=<your key> pnpm hallway run --url "http://localhost:4100/?clean=1" --goal "Sign up and create your first task" --persona careful-first-timer --verbose --headed
    ```
    Check: the summary says `succeeded`; the `· turn N:` lines show `cache read` above 0 from turn 1 (the second turn) on; a browser window shows the run. Files land in `.hallway/runs/<run-id>/careful-first-timer/`. Expect 15–30 turns, roughly $0.30–$1.00 on the default model.
+2. **HW-109: Phase 1 baseline (3 personas × 3 runs, bugs on).** With demo-buggy running as above (default: all bugs on):
+   ```bash
+   HALLWAY_LIVE=1 ANTHROPIC_API_KEY=<your key> pnpm hallway baseline --url "http://localhost:4100/" --label baseline
+   ```
+   Writes `evals/<date>-baseline.md` and `.json`; commit them. 9 runs, roughly $3–$9 in total.
 
 ## Accounts to create
 

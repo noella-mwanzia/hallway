@@ -1,5 +1,6 @@
 import { Command, InvalidArgumentError } from 'commander';
 import { HALLWAY_VERSION } from '@hallway/shared';
+import { baselineCommand } from './commands/baseline';
 import { runCommand } from './commands/run';
 
 const int = (v: string) => {
@@ -43,6 +44,45 @@ export function buildProgram(): Command {
     .action(async (opts) => {
       await runCommand(opts);
     });
+
+  program
+    .command('baseline')
+    .description(
+      'Run personas K times each against a URL and write evals/<date>-<label>.md and .json.',
+    )
+    .requiredOption('--url <url>', 'where the personas start')
+    .option('--goal <goal>', 'what they try to do', 'Sign up and create your first task')
+    .option(
+      '--personas <ids>',
+      'comma-separated persona ids',
+      'impatient-mobile,keyboard-only,careful-first-timer',
+    )
+    .option('--repeats <n>', 'runs per persona', int, 3)
+    .option('--label <label>', 'name for the eval file', 'baseline')
+    .option('--evals <dir>', 'where eval files go', 'evals')
+    .option('--max-steps <n>', 'step limit per run', int)
+    .action(
+      async (o: {
+        url: string;
+        goal: string;
+        personas: string;
+        repeats: number;
+        label: string;
+        evals: string;
+        maxSteps?: number;
+      }) => {
+        const { files } = await baselineCommand({
+          url: o.url,
+          goal: o.goal,
+          personas: o.personas.split(','),
+          repeats: o.repeats,
+          label: o.label,
+          evalsDir: o.evals,
+          ...(o.maxSteps ? { maxSteps: o.maxSteps } : {}),
+        });
+        process.stdout.write(`Wrote ${files.join(' and ')}\n`);
+      },
+    );
 
   return program;
 }

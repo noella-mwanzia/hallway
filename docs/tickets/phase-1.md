@@ -160,10 +160,15 @@ Decides open question 4 for now.
 - Manual run: `pnpm hallway run --url http://localhost:4100/ --goal "Sign up and create your first task" --persona impatient-mobile` → 18 steps in 5.3 s, files in `.hallway/runs/cli-smoke/impatient-mobile`.
 
 ### HW-109 · Phase 1 baseline
-**Size:** S · **Depends on:** HW-108 · **Status:** todo
+**Size:** S · **Depends on:** HW-108 · **Status:** done (offline)
 
 **Scope**
 - Run all 3 personas against demo-buggy three times each. Record issues found, cost and duration in `evals/2026-xx-baseline.md`.
 
 **Acceptance**
-- [ ] The baseline is committed. It sets the starting point for Phase 2.
+- [x] The baseline is committed. It sets the starting point for Phase 2. (Tooling verified offline and an offline run committed; the live baseline is the owner's run, queued in the inbox.)
+
+**Notes**
+- Owner-only (real numbers need the live model). Built so it's one command: `hallway baseline --url <u> [--personas a,b,c] [--repeats 3] [--label baseline]` runs each persona K times and writes `evals/<date>-<label>.md` (per-persona table: outcomes, average issues, cost, duration; every run; every issue title) and `.json` (all rows).
+- Offline proof: `pnpm hallway baseline --url http://localhost:4100/ --label baseline-offline` against buggy demo-buggy → 9 runs, ~4 s each, committed as `evals/2026-08-20-baseline-offline.md/.json`. The file says at the top that it is an offline tooling check and **not** a quality baseline (the explorer never reports issues).
+- `packages/cli/test/baseline.test.ts`: the report's per-persona row, issue list and offline label.
