@@ -39,6 +39,10 @@ From a fresh clone of `phase-1` in a scratch folder: `pnpm install --frozen-lock
 - **Host-resolver allowlist** relies on a Chromium flag. A hosted browser (HW-401) needs an equivalent network control.
 - **CI time** will grow with the browser tests. Watched on this push.
 
+## Addendum: GitHub CI on the merge
+
+The first CI run of the merged `main` (45716820063) failed: ESLint globbed `packages/db/tsup.config.bundled_*.mjs`, a temporary file tsup writes and deletes while building, and the parallel build removed it mid-lint (ENOENT). Not reproducible on demand locally (timing). Fixed by ignoring `**/*.bundled_*.mjs` in the shared ESLint config and in `.gitignore`; re-pushed.
+
 ## Verdict
 
 **Go.** Every Phase 1 ticket is done or done (offline) with its live check queued in `docs/owner-inbox.md`; the gate is met offline. Merge `phase-1` into `main` with `--no-ff`, push `main`, then cut `phase-2`.
