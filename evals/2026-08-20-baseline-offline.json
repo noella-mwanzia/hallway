@@ -1,0 +1,191 @@
+{
+  "date": "2026-08-20",
+  "label": "baseline-offline",
+  "url": "http://localhost:4100/",
+  "goal": "Sign up and create your first task",
+  "repeats": 3,
+  "model": "OFFLINE · explorer (FakeModel, no model calls)",
+  "offline": true,
+  "rows": [
+    {
+      "persona": "impatient-mobile",
+      "repeat": 1,
+      "outcome": {
+        "status": "gave_up",
+        "reason": "Offline explorer finished its walk after 8 actions (no model was used)."
+      },
+      "issues": 0,
+      "bySeverity": {
+        "blocker": 0,
+        "major": 0,
+        "minor": 0,
+        "nit": 0
+      },
+      "issueTitles": [],
+      "steps": 18,
+      "costUsd": 0.033777,
+      "durationMs": 4959,
+      "dir": ".hallway/runs/run-2026-08-20T22-47-35-7e2ac4-r1/impatient-mobile"
+    },
+    {
+      "persona": "impatient-mobile",
+      "repeat": 2,
+      "outcome": {
+        "status": "gave_up",
+        "reason": "Offline explorer finished its walk after 8 actions (no model was used)."
+      },
+      "issues": 0,
+      "bySeverity": {
+        "blocker": 0,
+        "major": 0,
+        "minor": 0,
+        "nit": 0
+      },
+      "issueTitles": [],
+      "steps": 18,
+      "costUsd": 0.033777,
+      "durationMs": 4915,
+      "dir": ".hallway/runs/run-2026-08-20T22-47-35-7e2ac4-r2/impatient-mobile"
+    },
+    {
+      "persona": "impatient-mobile",
+      "repeat": 3,
+      "outcome": {
+        "status": "gave_up",
+        "reason": "Offline explorer finished its walk after 8 actions (no model was used)."
+      },
+      "issues": 0,
+      "bySeverity": {
+        "blocker": 0,
+        "major": 0,
+        "minor": 0,
+        "nit": 0
+      },
+      "issueTitles": [],
+      "steps": 18,
+      "costUsd": 0.033777,
+      "durationMs": 4887,
+      "dir": ".hallway/runs/run-2026-08-20T22-47-35-7e2ac4-r3/impatient-mobile"
+    },
+    {
+      "persona": "keyboard-only",
+      "repeat": 1,
+      "outcome": {
+        "status": "gave_up",
+        "reason": "Offline explorer finished its walk after 8 actions (no model was used)."
+      },
+      "issues": 0,
+      "bySeverity": {
+        "blocker": 0,
+        "major": 0,
+        "minor": 0,
+        "nit": 0
+      },
+      "issueTitles": [],
+      "steps": 18,
+      "costUsd": 0.033967,
+      "durationMs": 3987,
+      "dir": ".hallway/runs/run-2026-08-20T22-47-35-7e2ac4-r1/keyboard-only"
+    },
+    {
+      "persona": "keyboard-only",
+      "repeat": 2,
+      "outcome": {
+        "status": "gave_up",
+        "reason": "Offline explorer finished its walk after 8 actions (no model was used)."
+      },
+      "issues": 0,
+      "bySeverity": {
+        "blocker": 0,
+        "major": 0,
+        "minor": 0,
+        "nit": 0
+      },
+      "issueTitles": [],
+      "steps": 18,
+      "costUsd": 0.033841,
+      "durationMs": 3905,
+      "dir": ".hallway/runs/run-2026-08-20T22-47-35-7e2ac4-r2/keyboard-only"
+    },
+    {
+      "persona": "keyboard-only",
+      "repeat": 3,
+      "outcome": {
+        "status": "gave_up",
+        "reason": "Offline explorer finished its walk after 8 actions (no model was used)."
+      },
+      "issues": 0,
+      "bySeverity": {
+        "blocker": 0,
+        "major": 0,
+        "minor": 0,
+        "nit": 0
+      },
+      "issueTitles": [],
+      "steps": 18,
+      "costUsd": 0.033967,
+      "durationMs": 3884,
+      "dir": ".hallway/runs/run-2026-08-20T22-47-35-7e2ac4-r3/keyboard-only"
+    },
+    {
+      "persona": "careful-first-timer",
+      "repeat": 1,
+      "outcome": {
+        "status": "gave_up",
+        "reason": "Offline explorer finished its walk after 8 actions (no model was used)."
+      },
+      "issues": 0,
+      "bySeverity": {
+        "blocker": 0,
+        "major": 0,
+        "minor": 0,
+        "nit": 0
+      },
+      "issueTitles": [],
+      "steps": 18,
+      "costUsd": 0.03379,
+      "durationMs": 3929,
+      "dir": ".hallway/runs/run-2026-08-20T22-47-35-7e2ac4-r1/careful-first-timer"
+    },
+    {
+      "persona": "careful-first-timer",
+      "repeat": 2,
+      "outcome": {
+        "status": "gave_up",
+        "reason": "Offline explorer finished its walk after 8 actions (no model was used)."
+      },
+      "issues": 0,
+      "bySeverity": {
+        "blocker": 0,
+        "major": 0,
+        "minor": 0,
+        "nit": 0
+      },
+      "issueTitles": [],
+      "steps": 18,
+      "costUsd": 0.03379,
+      "durationMs": 3902,
+      "dir": ".hallway/runs/run-2026-08-20T22-47-35-7e2ac4-r2/careful-first-timer"
+    },
+    {
+      "persona": "careful-first-timer",
+      "repeat": 3,
+      "outcome": {
+        "status": "gave_up",
+        "reason": "Offline explorer finished its walk after 8 actions (no model was used)."
+      },
+      "issues": 0,
+      "bySeverity": {
+        "blocker": 0,
+        "major": 0,
+        "minor": 0,
+        "nit": 0
+      },
+      "issueTitles": [],
+      "steps": 18,
+      "costUsd": 0.033915,
+      "durationMs": 3914,
+      "dir": ".hallway/runs/run-2026-08-20T22-47-35-7e2ac4-r3/careful-first-timer"
+    }
+  ]
+}

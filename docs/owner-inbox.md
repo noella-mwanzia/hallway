@@ -10,7 +10,16 @@ Everything that needs the owner, collected here so they're only contacted once, 
 
 Commands the owner runs with their own API key (`HALLWAY_LIVE=1`). Each one says which ticket or gate it closes and roughly what it costs.
 
-*(none yet)*
+1. **HW-104 + HW-108: one live persona on clean demo-buggy (Phase 1 gate).** Closes "completes with succeeded", "cache reads from turn 2" and "--headed lets you watch". In one terminal: `pnpm install && pnpm --filter demo-buggy build && pnpm --filter demo-buggy start`. In another:
+   ```bash
+   HALLWAY_LIVE=1 ANTHROPIC_API_KEY=<your key> pnpm hallway run --url "http://localhost:4100/?clean=1" --goal "Sign up and create your first task" --persona careful-first-timer --verbose --headed
+   ```
+   Check: the summary says `succeeded`; the `· turn N:` lines show `cache read` above 0 from turn 1 (the second turn) on; a browser window shows the run. Files land in `.hallway/runs/<run-id>/careful-first-timer/`. Expect 15–30 turns, roughly $0.30–$1.00 on the default model.
+2. **HW-109: Phase 1 baseline (3 personas × 3 runs, bugs on).** With demo-buggy running as above (default: all bugs on):
+   ```bash
+   HALLWAY_LIVE=1 ANTHROPIC_API_KEY=<your key> pnpm hallway baseline --url "http://localhost:4100/" --label baseline
+   ```
+   Writes `evals/<date>-baseline.md` and `.json`; commit them. 9 runs, roughly $3–$9 in total.
 
 ## Accounts to create
 
@@ -20,7 +29,7 @@ Commands the owner runs with their own API key (`HALLWAY_LIVE=1`). Each one says
 
 Choices made during the build. Change any you disagree with.
 
-*(none yet)*
+- **Open question 4, sign-in for target apps:** test credentials per run (typed by a tool, never shown to the model, redacted everywhere) plus an optional saved `storageState`. DECISIONS.md 014.
 
 ## Other
 

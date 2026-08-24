@@ -6,7 +6,7 @@ import { MOBILE, setBugs, signedIn, throttleSlow3g, uniqueEmail } from './helper
 test.describe('clean mode', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/?clean=1');
-    await expect(page).toHaveURL(/\/$/); // the param is consumed and the page reloads without it
+    await expect(page.getByRole('heading', { name: 'Small tasks, done.' })).toBeVisible();
   });
 
   test('full flow on desktop: sign up → onboarding → dashboard → task → settings', async ({

@@ -34,3 +34,12 @@ The owner's explicit and most important rule: they will run all live tests thems
 
 ## 011: Local stand-ins for hosted services (2026-08-04)
 Docker isn't available and no accounts may be created, so the build uses PGlite instead of Neon, a local file store instead of R2, an in-process job runner instead of Trigger.dev (task files written but not deployed), local Playwright instead of Browserbase, and Auth.js with credentials instead of Clerk. Each sits behind an interface, so moving to the hosted service is a config change.
+
+## 012: Our own agent loop over `ModelClient` (2026-08-17)
+The persona loop is a small hand-written tool loop rather than the SDK's tool runner. The same loop then runs against `FakeModel` offline (Rule 1) and `LiveModel` live, and we control prompt order (tools → fixed system prompt → persona → add-only history) for caching, the limits, and redaction. The SDK is still used inside `LiveModel` for the actual call.
+
+## 013: The allowlist is enforced at DNS level in the browser (2026-08-17)
+Playwright routes don't see redirect hops, so a route-only guard let a redirect carry a persona to another site. Each session's Chromium now starts with `--host-resolver-rules` that make every host except the allowlisted ones fail to resolve (this covers redirects, workers, sockets and IP literals); the route still blocks first requests, other ports and payment paths, and gives clean results. A hosted browser (HW-401) would need the equivalent (a proxy or the provider's network controls).
+
+## 014: Sign-in for target apps: test credentials per run, optional storageState (2026-08-18)
+Open question 4. A run carries test credentials (`RunConfig.credentials`); the agent types them with `fill_credential` without ever seeing the values, and every secret is redacted from prompts, results, logs and transcripts. A saved Playwright `storageState` can start a run already signed in. Revisit if apps with MFA or SSO need a recorded signed-in state per persona.
