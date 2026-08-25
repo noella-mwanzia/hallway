@@ -35,7 +35,16 @@ export const noAnthropicSdk = {
 export function config(...extra) {
   return tseslint.config(
     {
-      ignores: ['dist/**', '.next/**', '.turbo/**', 'coverage/**', 'next-env.d.ts', '.hallway/**'],
+      ignores: [
+        'dist/**',
+        '.next/**',
+        '.turbo/**',
+        'coverage/**',
+        'next-env.d.ts',
+        '.hallway/**',
+        // tsup writes and deletes this next to its config while building in parallel with lint.
+        '**/*.bundled_*.mjs',
+      ],
     },
     js.configs.recommended,
     ...tseslint.configs.recommended,
