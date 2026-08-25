@@ -32,14 +32,19 @@ To score a run, we need to know which reported issue matches which planted bug.
 - [ ] One command produces a report with per-bug hit rates across the K runs
 
 ### HW-203 · Persona library v1
-**Size:** M · **Depends on:** HW-107 · **Status:** todo
+**Size:** M · **Depends on:** HW-107 · **Status:** done
 
 **Scope**
 - Grow to 6 personas: add `non-native-speaker` (de-DE locale, literal reader), `slow-connection` (3G, low patience for spinners), and `power-user` (hunts for shortcuts and bulk actions, impatient with hand-holding)
 - A custom persona format that's documented, including where *expected* bug coverage is declared
 
 **Acceptance**
-- [ ] Every planted bug is expected by at least one persona
+- [x] Every planted bug is expected by at least one persona
+
+**Notes**
+- Added `non-native-speaker` (de-DE, Europe/Berlin, literal reader, writes dates the German way), `slow-connection` (slow 3G, will wait but not without feedback) and `power-user` (1920×1080, fast, expects conventions). Personalities describe the person, never the app's bugs.
+- `packages/agent/personas/README.md` documents the persona format, what each constraint does, and where expected coverage is declared: in the answer key (`bugs.json` → each bug's `personas`), with an optional `expectedBugs` on the persona for keys that don't name personas.
+- `test/personas.test.ts`: exactly the six built-ins load; every bug in `apps/demo-buggy/bugs.json` is expected by at least one built-in persona and names no unknown persona; the leak check covers the new personas; each persona's constraints are checked in a trace (10 tests).
 
 ### HW-204 · Prompt and tool iteration
 **Size:** L · **Depends on:** HW-202 · **Status:** todo

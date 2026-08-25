@@ -1,4 +1,6 @@
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { AnswerKey } from '@hallway/shared';
 import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -8,10 +10,37 @@ import { listBuiltinPersonas, loadPersona, PersonaFileError } from '../src/perso
 import { startFixtureServer, type FixtureServer } from './support/fixture-server';
 
 describe('built-in personas', () => {
-  it('has the three starter personas, all valid', () => {
-    const ids = listBuiltinPersonas().map((p) => p.id);
-    for (const id of ['impatient-mobile', 'keyboard-only', 'careful-first-timer'])
-      expect(ids).toContain(id);
+  it('has the six built-in personas, all valid', () => {
+    expect(
+      listBuiltinPersonas()
+        .map((p) => p.id)
+        .sort(),
+    ).toEqual([
+      'careful-first-timer',
+      'impatient-mobile',
+      'keyboard-only',
+      'non-native-speaker',
+      'power-user',
+      'slow-connection',
+    ]);
+  });
+
+  it('every planted bug in demo-buggy is expected by at least one built-in persona', () => {
+    const key = AnswerKey.parse(
+      JSON.parse(
+        readFileSync(new URL('../../../apps/demo-buggy/bugs.json', import.meta.url), 'utf8'),
+      ),
+    );
+    const ids = new Set(listBuiltinPersonas().map((p) => p.id));
+    for (const bug of key.bugs) {
+      const expectedBy = bug.personas.filter((p) => ids.has(p));
+      expect(
+        expectedBy.length,
+        `${bug.id} is not expected by any built-in persona`,
+      ).toBeGreaterThan(0);
+      for (const p of bug.personas)
+        expect(ids.has(p), `${bug.id} names unknown persona ${p}`).toBe(true);
+    }
   });
 
   it('loads by id or path and explains bad files', async () => {
