@@ -20,6 +20,11 @@ Commands the owner runs with their own API key (`HALLWAY_LIVE=1`). Each one says
    HALLWAY_LIVE=1 ANTHROPIC_API_KEY=<your key> pnpm hallway baseline --url "http://localhost:4100/" --label baseline
    ```
    Writes `evals/<date>-baseline.md` and `.json`; commit them. 9 runs, roughly $3–$9 in total.
+3. **HW-201: LLM judge agreement with the hand labels (target ≥ 90%).** No app needed:
+   ```bash
+   HALLWAY_LIVE=1 ANTHROPIC_API_KEY=<your key> pnpm hallway judge-check
+   ```
+   Prints agreement on the 40 labelled pairs and each miss. 40 short calls at effort low, well under $1. (Offline, the heuristic judge scores 35/40.)
 
 ## Accounts to create
 

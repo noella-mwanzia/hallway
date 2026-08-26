@@ -19,7 +19,8 @@
   "dependencies": {
     "@hallway/agent": "workspace:*",
     "@hallway/shared": "workspace:*",
-    "commander": "12.1.0"
+    "commander": "12.1.0",
+    "@hallway/eval": "workspace:*"
   },
   "devDependencies": {
     "@hallway/config": "workspace:*",

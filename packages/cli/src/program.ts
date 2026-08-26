@@ -1,6 +1,7 @@
 import { Command, InvalidArgumentError } from 'commander';
 import { HALLWAY_VERSION } from '@hallway/shared';
 import { baselineCommand } from './commands/baseline';
+import { judgeCheckCommand } from './commands/judge-check';
 import { runCommand } from './commands/run';
 
 const int = (v: string) => {
@@ -83,6 +84,16 @@ export function buildProgram(): Command {
         process.stdout.write(`Wrote ${files.join(' and ')}\n`);
       },
     );
+
+  program
+    .command('judge-check')
+    .description(
+      'Check the issue matcher against the hand-labelled pairs (HW-201). LLM judge with HALLWAY_LIVE=1, heuristic otherwise.',
+    )
+    .option('--key <bugs.json>', 'answer key', 'apps/demo-buggy/bugs.json')
+    .action(async (o: { key: string }) => {
+      await judgeCheckCommand(o);
+    });
 
   return program;
 }

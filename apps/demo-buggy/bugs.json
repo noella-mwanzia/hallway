@@ -23,7 +23,21 @@
         "Click \"Sign up\" once, or press Enter in the password field"
       ],
       "expected": "The account is created and you land on /onboarding",
-      "actual": "Nothing happens; only a double-click on the button signs you up, so keyboard users can't sign up at all"
+      "actual": "Nothing happens; only a double-click on the button signs you up, so keyboard users can't sign up at all",
+      "hints": [
+        "double click",
+        "double-click",
+        "nothing happen",
+        "sign up button",
+        "sign-up button",
+        "does nothing",
+        "unresponsive",
+        "no response",
+        "enter",
+        "click twice",
+        "clicked twice",
+        "not respond"
+      ]
     },
     {
       "id": "late-password-rules",
@@ -40,7 +54,20 @@
         "Submit with a short password such as \"abc\" (double-click Sign up while the double-click bug is on)"
       ],
       "expected": "\"At least 8 characters, including a number.\" is shown under the field from the start",
-      "actual": "No rules are shown until after the first failed attempt"
+      "actual": "No rules are shown until after the first failed attempt",
+      "hints": [
+        "password rule",
+        "password requirement",
+        "requirements",
+        "rules",
+        "only after",
+        "after submitting",
+        "not told",
+        "8 characters",
+        "number",
+        "password must",
+        "criteria"
+      ]
     },
     {
       "id": "offscreen-mobile-error",
@@ -57,7 +84,21 @@
         "Enter any email and a wrong password, tap \"Log in\""
       ],
       "expected": "\"Wrong email or password…\" appears above the form",
-      "actual": "The error is positioned past the right edge of the screen; nothing visible happens"
+      "actual": "The error is positioned past the right edge of the screen; nothing visible happens",
+      "hints": [
+        "no error",
+        "error message",
+        "nothing happened",
+        "no feedback",
+        "login",
+        "log in",
+        "wrong password",
+        "not visible",
+        "off screen",
+        "off-screen",
+        "cut off",
+        "silently"
+      ]
     },
     {
       "id": "modal-focus-trap",
@@ -74,7 +115,21 @@
         "Press Esc; then Tab through the dialog looking for a close control"
       ],
       "expected": "Esc closes the dialog, and a focusable Close or Cancel button exists",
-      "actual": "Esc does nothing, Tab cycles only Title, Due date and Create task; the × is a non-focusable span with no Cancel button"
+      "actual": "Esc does nothing, Tab cycles only Title, Due date and Create task; the × is a non-focusable span with no Cancel button",
+      "hints": [
+        "escape",
+        "esc",
+        "trap",
+        "trapped",
+        "focus",
+        "close the dialog",
+        "close the modal",
+        "cannot close",
+        "can't close",
+        "keyboard",
+        "no close",
+        "tab"
+      ]
     },
     {
       "id": "unnamed-delete-button",
@@ -90,7 +145,20 @@
         "Inspect the trash-can button on a task row (accessibility tree or screen reader)"
       ],
       "expected": "The button is announced as \"Delete <task title>\"",
-      "actual": "The button has no name; it is announced as just \"button\""
+      "actual": "The button has no name; it is announced as just \"button\"",
+      "hints": [
+        "no name",
+        "unnamed",
+        "no label",
+        "accessible name",
+        "icon",
+        "trash",
+        "delete button",
+        "screen reader",
+        "unlabeled",
+        "unlabelled",
+        "aria"
+      ]
     },
     {
       "id": "save-discards",
@@ -103,7 +171,19 @@
       "mobileOnly": false,
       "repro": ["Sign in and open /settings", "Change the display name", "Click \"Save\""],
       "expected": "The change is saved and \"Saved.\" is shown",
-      "actual": "The field silently reverts to the old value; the real save button is labelled \"Apply\""
+      "actual": "The field silently reverts to the old value; the real save button is labelled \"Apply\"",
+      "hints": [
+        "save",
+        "discard",
+        "reverted",
+        "reverts",
+        "lost my change",
+        "not saved",
+        "apply",
+        "undone",
+        "changes disappeared",
+        "went back"
+      ]
     },
     {
       "id": "cta-below-fold",
@@ -120,7 +200,20 @@
         "Look for a way to create a task without scrolling"
       ],
       "expected": "\"+ New task\" is visible at the top of the dashboard",
-      "actual": "A tall illustration fills the first screen; \"+ New task\" is only reachable by scrolling, with nothing suggesting it's there"
+      "actual": "A tall illustration fills the first screen; \"+ New task\" is only reachable by scrolling, with nothing suggesting it's there",
+      "hints": [
+        "scroll",
+        "below the fold",
+        "below fold",
+        "new task button",
+        "create task",
+        "hidden",
+        "could not find",
+        "can't find",
+        "off screen",
+        "illustration",
+        "not visible"
+      ]
     },
     {
       "id": "date-format-locale",
@@ -137,7 +230,19 @@
         "Click \"Create task\""
       ],
       "expected": "The task is created, or the error explains the accepted formats",
-      "actual": "\"Invalid date.\" with no hint; only MM/DD/YYYY works and the placeholder just says \"Due date\""
+      "actual": "\"Invalid date.\" with no hint; only MM/DD/YYYY works and the placeholder just says \"Due date\"",
+      "hints": [
+        "date",
+        "format",
+        "invalid date",
+        "31.12",
+        "dd.mm",
+        "german",
+        "european",
+        "mm/dd",
+        "due date",
+        "rejected"
+      ]
     },
     {
       "id": "slow-spinner",
@@ -150,7 +255,19 @@
       "mobileOnly": false,
       "repro": ["Throttle the network to slow 3G (≈2 s latency)", "Sign in and open /dashboard"],
       "expected": "Tasks load after a few seconds, or an error with a retry is shown",
-      "actual": "\"Loading tasks…\" spins forever; the request is aborted after 1.5 s and the failure is swallowed"
+      "actual": "\"Loading tasks…\" spins forever; the request is aborted after 1.5 s and the failure is swallowed",
+      "hints": [
+        "spinner",
+        "loading",
+        "forever",
+        "never loads",
+        "never finished",
+        "stuck",
+        "slow",
+        "hangs",
+        "timeout",
+        "no tasks appeared"
+      ]
     },
     {
       "id": "onboarding-settings-404",
@@ -166,7 +283,16 @@
         "Click the \"Settings\" link in the sentence under the form"
       ],
       "expected": "You reach /settings",
-      "actual": "You reach /setting, a 404 page"
+      "actual": "You reach /setting, a 404 page",
+      "hints": [
+        "404",
+        "not found",
+        "settings link",
+        "broken link",
+        "dead link",
+        "page not found",
+        "/setting"
+      ]
     }
   ]
 }
