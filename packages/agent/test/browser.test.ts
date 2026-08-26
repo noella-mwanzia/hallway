@@ -69,15 +69,13 @@ describe('LocalPlaywrightSession', () => {
     });
     try {
       await s.page.goto(`${server.url}/index`);
-      // The blocked hop fails to resolve; the session then puts the page back (which can
-      // itself abort a goto that's still settling, hence either error).
+      // The blocked hop fails to resolve; the session puts the page back and lets callers wait for it.
       for (const path of ['/redirect-out', '/redirect-hop']) {
         await expect(s.page.goto(`${server.url}${path}`)).rejects.toThrow(
           /ERR_NAME_NOT_RESOLVED|ERR_ABORTED/,
         );
-        await s.page.waitForURL(`${server.url}/index`);
-        await s.page.waitForLoadState('load');
-        await s.page.waitForTimeout(300);
+        await s.waitForRestore();
+        expect(s.page.url()).toBe(`${server.url}/index`);
       }
       expect(await s.page.title()).toBe('Fixture home');
       expect(

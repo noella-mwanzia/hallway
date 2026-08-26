@@ -35,6 +35,8 @@ export class LocalPlaywrightSession implements BrowserSession {
   readonly warnings: string[] = [];
   private cursor = 0;
   private restorePending = false;
+  private restoring: Promise<void> = Promise.resolve();
+  private finishRestore: (() => void) | undefined;
   private closed = false;
 
   private constructor(
@@ -87,7 +89,7 @@ export class LocalPlaywrightSession implements BrowserSession {
       if (!req.isNavigationRequest() || req.frame() !== page.mainFrame()) return;
       if (req.redirectedFrom() && !isAllowed(options.allowlist, req.url())) {
         session.record(req.url(), 'off_allowlist', true);
-        session.restorePending = true;
+        session.beginRestore();
       }
     });
     page.on('framenavigated', (frame) => {
@@ -98,7 +100,10 @@ export class LocalPlaywrightSession implements BrowserSession {
       )
         return;
       session.restorePending = false;
-      void page.goBack({ waitUntil: 'domcontentloaded' }).catch(() => undefined);
+      void page
+        .goBack({ waitUntil: 'domcontentloaded' })
+        .catch(() => undefined)
+        .finally(() => session.endRestore());
     });
     // A popup to anywhere is closed; the agent works in one tab. Same-site popups are reported too.
     context.on('page', (p) => {
@@ -137,6 +142,27 @@ export class LocalPlaywrightSession implements BrowserSession {
       return;
     }
     await route.continue();
+  }
+
+  /** A refused redirect is being undone; callers wait for it before reading the page. */
+  private beginRestore(): void {
+    if (this.restorePending) return;
+    this.restorePending = true;
+    this.restoring = new Promise<void>((resolve) => {
+      this.finishRestore = resolve;
+      // If Chromium never shows its error page, don't wait forever.
+      setTimeout(() => this.endRestore(), 5_000);
+    });
+  }
+
+  private endRestore(): void {
+    this.restorePending = false;
+    this.finishRestore?.();
+    this.finishRestore = undefined;
+  }
+
+  waitForRestore(): Promise<void> {
+    return this.restoring;
   }
 
   takeBlocked(): BlockedRequest[] {

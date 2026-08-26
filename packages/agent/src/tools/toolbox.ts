@@ -199,7 +199,21 @@ export class Toolbox {
     const before = await this.state();
     this.ctx.session.takeBlocked();
     this.browserDialogs.length = 0;
-    const did = await this.perform(tool, input);
+    let did: string;
+    try {
+      did = await this.perform(tool, input);
+    } catch (e) {
+      // A navigation refused at DNS level (a redirect off the allowlist) is not a tool error:
+      // the page is put back and the result explains what was blocked.
+      await this.ctx.session.waitForRestore();
+      if (
+        !/ERR_NAME_NOT_RESOLVED|ERR_ABORTED/.test(String(e)) ||
+        this.ctx.session.blocked.length === 0
+      )
+        throw e;
+      did = `Tried to go there, but the page redirected away from the app.`;
+    }
+    await this.ctx.session.waitForRestore();
     await this.settle();
     const after = await this.state();
     const lines = [did, ...describeChange(before, after)];
