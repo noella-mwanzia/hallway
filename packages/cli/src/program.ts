@@ -1,6 +1,7 @@
 import { Command, InvalidArgumentError } from 'commander';
 import { HALLWAY_VERSION } from '@hallway/shared';
 import { baselineCommand } from './commands/baseline';
+import { evalCommand } from './commands/eval';
 import { judgeCheckCommand } from './commands/judge-check';
 import { runCommand } from './commands/run';
 
@@ -84,6 +85,26 @@ export function buildProgram(): Command {
         process.stdout.write(`Wrote ${files.join(' and ')}\n`);
       },
     );
+
+  program
+    .command('eval')
+    .description(
+      'Score the cast against an answer key: K runs in buggy and clean mode, recall, precision, cost. Writes evals/<date>-<label>.md and .json.',
+    )
+    .requiredOption('--url <url>', 'start URL of the app under test')
+    .option('--goal <goal>', 'what the personas try to do', 'Sign up and create your first task')
+    .option('--personas <ids>', 'comma-separated persona ids (default: all built-in)')
+    .option('--repeats <n>', 'runs per persona and mode', int, 3)
+    .option('--label <label>', 'name for the eval file', 'eval')
+    .option('--key <bugs.json>', 'answer key', 'apps/demo-buggy/bugs.json')
+    .option('--evals <dir>', 'where eval files go', 'evals')
+    .option('--clean-url <url>', 'bug-free version of the app (demo-buggy: automatic)')
+    .option('--allow <domain>', 'extra allowed domain (repeatable)', collect)
+    .option('--max-steps <n>', 'step limit per persona run', int)
+    .option('--max-run-cost <usd>', 'dollar cap for each cast run', num)
+    .action(async (o) => {
+      await evalCommand(o);
+    });
 
   program
     .command('judge-check')

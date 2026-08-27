@@ -25,7 +25,7 @@ To score a run, we need to know which reported issue matches which planted bug.
 - Tests: `packages/eval/test/matcher.test.ts` (6): set coverage, candidates by location, heuristic floor and no wrong picks, `judgeAgreement`, ModelJudge request shape + parsing, and its three fallbacks.
 
 ### HW-202 · `hallway eval` command
-**Size:** M · **Depends on:** HW-201 · **Status:** todo
+**Size:** M · **Depends on:** HW-201 · **Status:** done
 
 **Scope**
 - Runs the cast K times against buggy mode **and** clean mode
@@ -37,7 +37,14 @@ To score a run, we need to know which reported issue matches which planted bug.
 - Writes `evals/<date>-<label>.md` + `.json`, comparing against the last saved result
 
 **Acceptance**
-- [ ] One command produces a report with per-bug hit rates across the K runs
+- [x] One command produces a report with per-bug hit rates across the K runs
+
+**Notes**
+- `hallway eval --url <u> [--personas a,b] [--repeats 3] [--label] [--key bugs.json] [--clean-url] [--max-steps] [--max-run-cost]`. For demo-buggy the buggy and clean start URLs are derived (`?bugs=on`, `?clean=1`); other targets pass `--clean-url` or run buggy-only. Live with `HALLWAY_LIVE=1` (live personas, LLM judge); offline otherwise (explorer stand-in, heuristic judge), labelled as such.
+- `packages/eval`: `runEval` runs the cast K times in each mode (`runCast`, one persona after another), matches buggy-mode issues with HW-201's matcher (clean-mode issues are false positives by definition), and `computeMetrics` produces: **cast recall** (mean over repeats of bugs found by any persona / all bugs: the gate number), **precision** (matched issues / all issues, clean included), per-persona recall against the bugs the answer key expects of it, per-persona precision, goal success in buggy and clean mode, cost and time per run, cost per bug found, and **per-bug hit rate** (share of runs by personas that should find it that did) plus repeats-found and found-by.
+- `writeEval` writes `evals/<date>-<label>.md` (gate table met/not met, deltas against the previous eval of the same app, per persona, per bug, every issue and what it matched) and `.json`.
+- Tests: `test/metrics.test.ts` checks every metric against hand-computed numbers on a synthetic key; `test/run-eval.test.ts` runs two personas × buggy + clean against built demo-buggy with a scripted reporter (both report the dead sign-up button; one files a false positive in clean mode) and gets exactly cast recall 0.1, precision 2/3, persona recalls 1/3 and 1/6, then writes two evals and checks the second compares with the first.
+- Offline run committed: `evals/2026-08-27-eval-offline.md/.json` (6 personas × 1 repeat × 2 modes on demo-buggy; 0% recall because the explorer never reports issues; the file says the numbers are pipeline-only).
 
 ### HW-203 · Persona library v1
 **Size:** M · **Depends on:** HW-107 · **Status:** done
