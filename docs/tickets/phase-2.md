@@ -89,14 +89,20 @@ The improvement loop: change one thing, run the eval, keep it or revert it.
 - [ ] A decision with numbers behind it, either way
 
 ### HW-206 · Cost guardrails
-**Size:** S · **Depends on:** HW-202 · **Status:** todo
+**Size:** S · **Depends on:** HW-202 · **Status:** done
 
 **Scope**
 - Per-persona and per-run dollar caps that stop the run cleanly
 - Eval output warns when cost per persona goes up more than 20% vs. the last result
 
 **Acceptance**
-- [ ] A test run with a tiny cap stops cleanly with outcome `blocked: budget`
+- [x] A test run with a tiny cap stops cleanly with outcome `blocked: budget`
+
+**Notes**
+- Per persona: `RunConfig.limits.maxCostUsd` (from HW-104) ends the persona `blocked: budget` right after the turn that crosses it.
+- Per run: `runCast({ maxRunCostUsd })` (landed with HW-202's cast runner, `packages/eval/src/cast.ts`) gives each persona at most what's left of the run's budget; once it's spent, the remaining personas end `blocked: budget` without starting a browser. `hallway eval --max-run-cost <usd>` passes it through. Phase 6 (HW-603) builds the monthly workspace cap on top.
+- Cost drift: `costWarnings()` flags any persona whose cost per run rose more than 20% against the previous eval of the same app; the eval report gets a "Cost warnings" section and the CLI prints them.
+- `packages/eval/test/guardrails.test.ts` (3): a $0.25 run cap with a FakeModel costing $0.10 a turn stops the first persona `blocked: budget` between $0.25 and $0.45 and never starts the second; the 20% rule (21% warns, 20% doesn't); the warning appears in the report.
 
 ### HW-207 · Second test target
 **Size:** M · **Depends on:** HW-204 · **Status:** todo
