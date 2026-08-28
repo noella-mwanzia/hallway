@@ -87,14 +87,19 @@ The improvement loop: change one thing, run the eval, keep it or revert it.
 - Tests: `packages/eval/test/experiment.test.ts` (4): the six variants load; a variant becomes run options and persona changes without touching the baseline; the decision rule; and a variant's effort and system prompt reach the actual model request. Offline smoke of the command (baseline + 2 variants, 1 persona) wrote the comparison table.
 
 ### HW-205 · Cheaper-model check
-**Size:** S · **Depends on:** HW-204 · **Status:** todo
+**Size:** S · **Depends on:** HW-204 · **Status:** done (offline)
 
 **Scope**
 - Run the eval with Sonnet 5.5 on personas (the judge keeps the default model). Compare recall, precision and cost per bug found.
 - Record the decision in DECISIONS.md
 
 **Acceptance**
-- [ ] A decision with numbers behind it, either way
+- [ ] A decision with numbers behind it, either way (**owner's live run**; tooling verified offline, provisional decision recorded)
+
+**Notes**
+- `hallway eval --persona-model claude-sonnet-5-5` runs the personas on Sonnet 5.5 while the judge keeps the default model; the eval report already gives recall, precision and cost per bug found, and compares with the previous eval (run the default-model eval first).
+- Offline check (`packages/cli/test/eval-command.test.ts`): the same scripted walk priced on Sonnet costs 40–75% of the default model (Sonnet 5.5 $2/$10 vs $4/$20 per MTok; cache reads $0.20 on both), and the second eval compares itself with the first.
+- Decision 015 (provisional): the default model stays the persona model until the owner's paired evals show Sonnet holds recall and precision within 5 points; the switch rule is written down so the numbers decide it.
 
 ### HW-206 · Cost guardrails
 **Size:** S · **Depends on:** HW-202 · **Status:** done

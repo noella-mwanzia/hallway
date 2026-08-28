@@ -30,6 +30,11 @@ Commands the owner runs with their own API key (`HALLWAY_LIVE=1`). Each one says
    HALLWAY_LIVE=1 ANTHROPIC_API_KEY=<your key> pnpm hallway eval --url http://localhost:4100/ --label live-1
    ```
    6 personas × 3 repeats × buggy + clean = 36 persona runs (≈ $11–$36). Gate: cast recall ≥ 60%, precision ≥ 80%. Commit `evals/<date>-live-1.*`.
+6. **HW-205: Sonnet personas vs the default model.** After item 4 (or 5's winning settings), with demo-buggy running:
+   ```bash
+   HALLWAY_LIVE=1 ANTHROPIC_API_KEY=<your key> pnpm hallway eval --url http://localhost:4100/ --label sonnet-1 --persona-model claude-sonnet-5-5
+   ```
+   ≈ half the cost of item 4. Apply the rule in DECISIONS.md 015 and update it with the numbers.
 5. **HW-204: prompt and tool experiments.** Plan, commands and budget in `evals/EXPERIMENT-PLAN.md` (start with the 1-repeat pass, ≈ $25–$85). Keep winners, record them in the plan's log, and re-run item 4 to confirm the gate.
 
 ## Accounts to create
@@ -40,6 +45,7 @@ Commands the owner runs with their own API key (`HALLWAY_LIVE=1`). Each one says
 
 Choices made during the build. Change any you disagree with.
 
+- **HW-205, persona model:** the default model stays until your paired evals show Sonnet 5.5 within 5 points on recall and precision (rule in DECISIONS.md 015).
 - **Open question 4, sign-in for target apps:** test credentials per run (typed by a tool, never shown to the model, redacted everywhere) plus an optional saved `storageState`. DECISIONS.md 014.
 
 ## Other

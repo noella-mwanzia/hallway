@@ -103,6 +103,10 @@ export function buildProgram(): Command {
     .option('--allow <domain>', 'extra allowed domain (repeatable)', collect)
     .option('--max-steps <n>', 'step limit per persona run', int)
     .option('--max-run-cost <usd>', 'dollar cap for each cast run', num)
+    .option(
+      '--persona-model <id>',
+      'model for the personas, e.g. claude-sonnet-5-5 (the judge keeps the default model)',
+    )
     .action(async (o) => {
       await evalCommand(o);
     });

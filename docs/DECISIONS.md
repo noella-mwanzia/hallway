@@ -43,3 +43,6 @@ Playwright routes don't see redirect hops, so a route-only guard let a redirect 
 
 ## 014: Sign-in for target apps: test credentials per run, optional storageState (2026-08-18)
 Open question 4. A run carries test credentials (`RunConfig.credentials`); the agent types them with `fill_credential` without ever seeing the values, and every secret is redacted from prompts, results, logs and transcripts. A saved Playwright `storageState` can start a run already signed in. Revisit if apps with MFA or SSO need a recorded signed-in state per persona.
+
+## 015: Persona model: the default model until Sonnet is proven (provisional, 2026-08-28)
+HW-205 needs live numbers, which are the owner's to run. Rule for the decision: run `hallway eval` on the default model, then `hallway eval --persona-model claude-sonnet-5-5` with the same cast and repeats. Switch personas to Sonnet 5.5 if its cast recall and precision are each within 5 points of the default model and the Phase 2 gate still holds; otherwise stay on the default model. The judge keeps the default model either way. Update this entry with the numbers.

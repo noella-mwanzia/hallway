@@ -22,7 +22,7 @@ export interface RunCastOptions {
   config: RunConfig;
   modelFor: (persona: Persona) => ModelClient;
   /** Extra options for every persona run (experiment variants: effort, system prompt, snapshot size). */
-  runOptions?: Pick<RunPersonaOptions, 'effort' | 'systemPrompt' | 'snapshotOptions'>;
+  runOptions?: Pick<RunPersonaOptions, 'effort' | 'systemPrompt' | 'snapshotOptions' | 'modelId'>;
   rootDir: string;
   runId: string;
   /** Dollar cap for the whole cast run. Each persona also keeps its own cap (config.limits.maxCostUsd). */

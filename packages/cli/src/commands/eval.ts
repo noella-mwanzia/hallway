@@ -23,6 +23,8 @@ export interface EvalCommandOptions {
   out?: string;
   maxSteps?: number;
   maxRunCost?: number;
+  /** Model for the personas (HW-205: try claude-sonnet-5-5). The judge stays Opus. */
+  personaModel?: string;
   /** URL of the bug-free version; defaults to `?clean=1` for demo-buggy, none otherwise. */
   cleanUrl?: string;
   allow?: string[];
@@ -82,6 +84,7 @@ export async function evalCommand(
     repeats: opts.repeats,
     key,
     modelFor,
+    ...(opts.personaModel ? { runOptions: { modelId: opts.personaModel } } : {}),
     judge,
     rootDir: opts.out ?? DEFAULT_RUNS_DIR,
     ...(opts.maxSteps ? { maxSteps: opts.maxSteps } : {}),
@@ -99,7 +102,7 @@ export async function evalCommand(
       label: opts.label,
       app: key.app,
       goal: opts.goal,
-      model: label,
+      model: opts.personaModel ? `${label.replace('claude-opus-5-5', opts.personaModel)}` : label,
       judge: judge.kind,
       offline,
     },
