@@ -1,0 +1,6 @@
+name: screenshot-after-navigation
+description: Ask for a screenshot after every page change, not only for visual questions.
+hypothesis: Raises recall on visual bugs (off-screen error, CTA below the fold) at a higher cost per run.
+systemPromptAppend: |
+  Extra instruction for this session: take a screenshot each time you land on a new page or a
+  dialog opens, and look at it before you act.

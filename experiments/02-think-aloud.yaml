@@ -1,0 +1,6 @@
+name: think-aloud
+description: Ask for a fuller think-aloud in the persona's voice before each action (what they expected, what they see).
+hypothesis: Noticing the gap between expectation and result catches silent failures (dead button, discarded Save) more often.
+systemPromptAppend: |
+  Extra instruction for this session: before each action, say in the persona's voice what you
+  expect to happen. After it, compare what happened with what you expected.

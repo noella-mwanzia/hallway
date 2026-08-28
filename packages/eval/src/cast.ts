@@ -3,6 +3,7 @@ import {
   type ModelClient,
   type PersonaRunResult,
   type RunObserver,
+  type RunPersonaOptions,
 } from '@hallway/agent';
 import { RunConfig, type Persona, type PersonaOutcome } from '@hallway/shared';
 
@@ -20,6 +21,8 @@ export interface RunCastOptions {
   personas: readonly Persona[];
   config: RunConfig;
   modelFor: (persona: Persona) => ModelClient;
+  /** Extra options for every persona run (experiment variants: effort, system prompt, snapshot size). */
+  runOptions?: Pick<RunPersonaOptions, 'effort' | 'systemPrompt' | 'snapshotOptions'>;
   rootDir: string;
   runId: string;
   /** Dollar cap for the whole cast run. Each persona also keeps its own cap (config.limits.maxCostUsd). */
@@ -63,6 +66,7 @@ export async function runCast(
       config,
       persona,
       model: opts.modelFor(persona),
+      ...opts.runOptions,
       rootDir: opts.rootDir,
       runId: opts.runId,
       ...(opts.observerFor ? { observer: opts.observerFor(persona) } : {}),

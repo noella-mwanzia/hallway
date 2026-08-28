@@ -2,6 +2,7 @@ import { Command, InvalidArgumentError } from 'commander';
 import { HALLWAY_VERSION } from '@hallway/shared';
 import { baselineCommand } from './commands/baseline';
 import { evalCommand } from './commands/eval';
+import { experimentCommand } from './commands/experiment';
 import { judgeCheckCommand } from './commands/judge-check';
 import { runCommand } from './commands/run';
 
@@ -104,6 +105,25 @@ export function buildProgram(): Command {
     .option('--max-run-cost <usd>', 'dollar cap for each cast run', num)
     .action(async (o) => {
       await evalCommand(o);
+    });
+
+  program
+    .command('experiment')
+    .description(
+      'Eval the baseline and each variant in experiments/ (HW-204), then write a comparison table.',
+    )
+    .requiredOption('--url <url>', 'start URL of the app under test')
+    .option('--goal <goal>', 'what the personas try to do', 'Sign up and create your first task')
+    .option('--variants <dir>', 'folder of variant .yaml files', 'experiments')
+    .option('--only <names>', 'comma-separated variant names to run')
+    .option('--personas <ids>', 'comma-separated persona ids (default: all built-in)')
+    .option('--repeats <n>', 'runs per persona and mode', int, 3)
+    .option('--label <label>', 'name prefix for the files', 'exp')
+    .option('--key <bugs.json>', 'answer key', 'apps/demo-buggy/bugs.json')
+    .option('--evals <dir>', 'where files go', 'evals')
+    .option('--max-steps <n>', 'step limit per persona run', int)
+    .action(async (o) => {
+      await experimentCommand(o);
     });
 
   program

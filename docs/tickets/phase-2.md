@@ -62,7 +62,7 @@ To score a run, we need to know which reported issue matches which planted bug.
 - `test/personas.test.ts`: exactly the six built-ins load; every bug in `apps/demo-buggy/bugs.json` is expected by at least one built-in persona and names no unknown persona; the leak check covers the new personas; each persona's constraints are checked in a trace (10 tests).
 
 ### HW-204 · Prompt and tool iteration
-**Size:** L · **Depends on:** HW-202 · **Status:** todo
+**Size:** L · **Depends on:** HW-202 · **Status:** done (offline)
 
 The improvement loop: change one thing, run the eval, keep it or revert it.
 
@@ -76,7 +76,15 @@ The improvement loop: change one thing, run the eval, keep it or revert it.
 - Log every experiment in `evals/` with the change, the score difference, and keep/revert
 
 **Acceptance**
-- [ ] The gate numbers are reached, and the winning settings are committed
+- [ ] The gate numbers are reached, and the winning settings are committed (**owner's live runs**; tooling and plan done and verified offline, see Notes)
+
+**Notes**
+- The experiment runs are the owner's; this ticket builds the tooling and the written plan, and counts as done for the phase gate once the runs are queued.
+- Variants: `experiments/*.yaml` (schema `ExperimentVariant` in `packages/eval/src/experiment.ts`): name, description, hypothesis, and any of effort, snapshot cap, a system-prompt addition (appended identically for every persona, so caching still works), frustration-rule overrides. Six variants cover the ticket's list: reporting bar, think-aloud, snapshot detail, screenshot policy, frustration rule, effort.
+- `runPersona` gained a `systemPrompt` option; `runCast`/`runEval` pass variant run options through.
+- `hallway experiment --url <u> [--only a,b] [--personas …] [--repeats 3] [--label]`: evals the baseline and each variant with the same cast and writes one eval per variant plus `evals/<date>-<label>-experiments.md` with recall/precision/cost deltas and a suggested keep/revert/inconclusive (`suggestDecision`).
+- Written plan: `evals/EXPERIMENT-PLAN.md` (commands, budget, the six hypotheses and what to watch, decision rule, how to combine winners, a log table to fill in).
+- Tests: `packages/eval/test/experiment.test.ts` (4): the six variants load; a variant becomes run options and persona changes without touching the baseline; the decision rule; and a variant's effort and system prompt reach the actual model request. Offline smoke of the command (baseline + 2 variants, 1 persona) wrote the comparison table.
 
 ### HW-205 · Cheaper-model check
 **Size:** S · **Depends on:** HW-204 · **Status:** todo

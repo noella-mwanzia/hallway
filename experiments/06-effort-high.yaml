@@ -1,0 +1,4 @@
+name: effort-high
+description: Run personas at effort high instead of medium.
+hypothesis: Better judgment about what's a problem (precision and recall up) at a higher cost per run.
+effort: high

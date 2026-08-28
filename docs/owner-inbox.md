@@ -25,6 +25,12 @@ Commands the owner runs with their own API key (`HALLWAY_LIVE=1`). Each one says
    HALLWAY_LIVE=1 ANTHROPIC_API_KEY=<your key> pnpm hallway judge-check
    ```
    Prints agreement on the 40 labelled pairs and each miss. 40 short calls at effort low, well under $1. (Offline, the heuristic judge scores 35/40.)
+4. **HW-202 / Phase 2 gate: first live eval of the full cast.** With demo-buggy running:
+   ```bash
+   HALLWAY_LIVE=1 ANTHROPIC_API_KEY=<your key> pnpm hallway eval --url http://localhost:4100/ --label live-1
+   ```
+   6 personas × 3 repeats × buggy + clean = 36 persona runs (≈ $11–$36). Gate: cast recall ≥ 60%, precision ≥ 80%. Commit `evals/<date>-live-1.*`.
+5. **HW-204: prompt and tool experiments.** Plan, commands and budget in `evals/EXPERIMENT-PLAN.md` (start with the 1-repeat pass, ≈ $25–$85). Keep winners, record them in the plan's log, and re-run item 4 to confirm the gate.
 
 ## Accounts to create
 

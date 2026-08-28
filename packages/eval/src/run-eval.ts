@@ -1,6 +1,6 @@
 import { newRunId, type ModelClient } from '@hallway/agent';
 import { RunConfig, type AnswerKey, type Persona } from '@hallway/shared';
-import { runCast } from './cast';
+import { runCast, type RunCastOptions } from './cast';
 import { matchIssues, type Judge } from './matcher';
 import { computeMetrics, type EvalMetrics, type EvalMode, type EvalRun } from './metrics';
 
@@ -15,6 +15,7 @@ export interface RunEvalOptions {
   repeats: number;
   key: AnswerKey;
   modelFor: (persona: Persona) => ModelClient;
+  runOptions?: RunCastOptions['runOptions'];
   judge: Judge;
   rootDir: string;
   maxSteps?: number;
@@ -50,6 +51,7 @@ export async function runEval(
         personas: opts.personas,
         config,
         modelFor: opts.modelFor,
+        ...(opts.runOptions ? { runOptions: opts.runOptions } : {}),
         rootDir: opts.rootDir,
         runId: `${runId}-r${repeat}-${mode}`,
         ...(opts.maxRunCostUsd !== undefined ? { maxRunCostUsd: opts.maxRunCostUsd } : {}),

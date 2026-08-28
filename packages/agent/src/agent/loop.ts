@@ -57,6 +57,8 @@ export interface RunPersonaOptions {
   headed?: boolean;
   observer?: RunObserver;
   snapshotOptions?: SnapshotOptions;
+  /** Replaces the system prompt (prompt experiments, HW-204). Keep it identical across a cast for caching. */
+  systemPrompt?: string;
   /** Use an existing browser session (tests, hosted browsers). It is not closed by the loop. */
   session?: BrowserSession;
   /** Clock, for tests. */
@@ -186,7 +188,7 @@ export async function runPersona(opts: RunPersonaOptions): Promise<PersonaRunRes
         .create(
           {
             model: modelId,
-            system: SYSTEM_PROMPT,
+            system: opts.systemPrompt ?? SYSTEM_PROMPT,
             messages,
             tools,
             max_tokens: opts.maxTokensPerTurn ?? 4096,
