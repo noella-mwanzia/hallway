@@ -27,7 +27,7 @@ Update **Status** in place as tickets move along. A phase is done when all of it
 |---|---|---|
 | 0 · Foundations | [phase-0.md](phase-0.md) | HW-001 – HW-007 · **Approved (2026-08-11)**, [review](../reviews/phase-0.md) |
 | 1 · One persona, CLI | [phase-1.md](phase-1.md) | HW-101 – HW-109 · **Approved (2026-08-21)**, [review](../reviews/phase-1.md) |
-| 2 · Test bench and persona quality | [phase-2.md](phase-2.md) | HW-201 – HW-207 |
+| 2 · Test bench and persona quality | [phase-2.md](phase-2.md) | HW-201 – HW-207 · **Approved (2026-08-31)**, [review](../reviews/phase-2.md) |
 | 3 · A cast in parallel | [phase-3.md](phase-3.md) | HW-301 – HW-307 |
 | 4 · Dashboard | [phase-4.md](phase-4.md) | HW-401 – HW-408 |
 | 5 · In your workflow | [phase-5.md](phase-5.md) | HW-501 – HW-505 |
