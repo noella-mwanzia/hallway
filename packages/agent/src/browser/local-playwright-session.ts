@@ -1,6 +1,14 @@
 import { mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import { chromium, type Browser, type BrowserContext, type Page, type Route } from 'playwright';
+import {
+  chromium,
+  type Browser,
+  type BrowserContext,
+  type Frame,
+  type Page,
+  type Request,
+  type Route,
+} from 'playwright';
 import { isAllowed, isPaymentUrl, type PersonaConstraints } from '@hallway/shared';
 import { NETWORK_PROFILES } from './network';
 import type {
@@ -27,6 +35,15 @@ export function hostResolverRules(allowlist: readonly string[]): string {
     );
   }
   return ['MAP * ~NOTFOUND', ...[...hosts].map((h) => `EXCLUDE ${h}`)].join(', ');
+}
+
+/** request.frame() throws for a popup's first navigation (no frame yet). */
+function frameOf(req: Request): Frame | undefined {
+  try {
+    return req.frame();
+  } catch {
+    return undefined;
+  }
 }
 
 export class LocalPlaywrightSession implements BrowserSession {
@@ -86,7 +103,7 @@ export class LocalPlaywrightSession implements BrowserSession {
     // Backstop: a main-frame navigation that still ends up off the allowlist (a redirect to a
     // blocked host fails to resolve) is recorded, and the persona is put back where it was.
     page.on('requestfailed', (req) => {
-      if (!req.isNavigationRequest() || req.frame() !== page.mainFrame()) return;
+      if (!req.isNavigationRequest() || frameOf(req) !== page.mainFrame()) return;
       if (req.redirectedFrom() && !isAllowed(options.allowlist, req.url())) {
         session.record(req.url(), 'off_allowlist', true);
         session.beginRestore();
@@ -128,10 +145,20 @@ export class LocalPlaywrightSession implements BrowserSession {
     this.blocked.push({ url, reason, navigation, at: new Date().toISOString() });
   }
 
+  /** Never throws: an error in here must not crash the run or let a request through. */
   private async guard(route: Route): Promise<void> {
+    try {
+      await this.guardUnsafe(route);
+    } catch {
+      this.record(route.request().url(), 'off_allowlist', false);
+      await route.abort('blockedbyclient').catch(() => undefined);
+    }
+  }
+
+  private async guardUnsafe(route: Route): Promise<void> {
     const req = route.request();
     const url = req.url();
-    const navigation = req.isNavigationRequest() && req.frame() === this.page.mainFrame();
+    const navigation = req.isNavigationRequest() && frameOf(req) === this.page.mainFrame();
     let reason: BlockReason | undefined;
     if (!isAllowed(this.options.allowlist, url)) reason = 'off_allowlist';
     else if (this.options.blockPaymentUrls && isPaymentUrl(url)) reason = 'payment_url';

@@ -118,7 +118,7 @@ The improvement loop: change one thing, run the eval, keep it or revert it.
 - `packages/eval/test/guardrails.test.ts` (3): a $0.25 run cap with a FakeModel costing $0.10 a turn stops the first persona `blocked: budget` between $0.25 and $0.45 and never starts the second; the 20% rule (21% warns, 20% doesn't); the warning appears in the report.
 
 ### HW-207 · Second test target
-**Size:** M · **Depends on:** HW-204 · **Status:** todo
+**Size:** M · **Depends on:** HW-204 · **Status:** done (offline)
 
 Guards against tuning only for demo-buggy. Decides open question 1.
 
@@ -126,4 +126,11 @@ Guards against tuning only for demo-buggy. Decides open question 1.
 - Pick a second target (a local Tally/Folio build or a public open-source app). Hand-write an answer key of about 8 known issues and run the eval on it.
 
 **Acceptance**
-- [ ] Recall on the second target is reported next to demo-buggy in the eval output
+- [x] Recall on the second target is reported next to demo-buggy in the eval output (verified offline; the live run is the owner's, queued)
+
+**Notes**
+- Decides open question 1 (decision 016): Tally and Folio live in their own repos, so they aren't built here. The second target for now is **Parcelly** (`apps/parcel-tracker`), an independent app in a different style: plain server-rendered HTML from a dependency-free Node server, a delivery-tracking and rescheduling flow, a different domain from Tasklet. Its answer key (`bugs.json`, 8 issues: format error with no hint, low-contrast link, unlabelled select, tiny radio targets, "Error" title on success, help link leaving the site in a new window, submit disabled by an optional checkbox, times in UTC) was written with the app, before any persona tuning, and spans five categories. `?clean=1` or `ISSUES=off` serves the fixed version. A local Tally/Folio target is queued for the owner.
+- Eval reports now include "Other targets (latest eval of each)": cast recall and precision of the latest eval of every other app, next to this one (`latestEvalsByApp`).
+- Found and fixed while running the cast on Parcelly: its `target="_blank"` link **crashed the run**. Playwright's `request.frame()` throws for a popup's first navigation, and the exception escaped the route handler. The guard now never throws (an internal error blocks the request), and a new browser test covers `target=_blank` to another site, a same-site new tab and `window.open`: nothing opens, the page stays, three popups are recorded.
+- Tests: `apps/parcel-tracker/test/parcelly.test.ts` (7): the key validates and matches the server's issue list; each issue is present by default and fixed with `?clean=1`. `packages/eval/test/guardrails.test.ts` checks the side-by-side section.
+- Offline eval committed: `evals/2026-08-31-parcel-offline.md/.json` (6 personas × buggy + clean; 0% recall, as the explorer never reports issues), showing demo-buggy's latest eval next to it.

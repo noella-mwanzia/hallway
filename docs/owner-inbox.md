@@ -35,6 +35,11 @@ Commands the owner runs with their own API key (`HALLWAY_LIVE=1`). Each one says
    HALLWAY_LIVE=1 ANTHROPIC_API_KEY=<your key> pnpm hallway eval --url http://localhost:4100/ --label sonnet-1 --persona-model claude-sonnet-5-5
    ```
    ≈ half the cost of item 4. Apply the rule in DECISIONS.md 015 and update it with the numbers.
+7. **HW-207: live eval on the second target (Parcelly).** In one terminal `node apps/parcel-tracker/server.mjs` (port 4200), then:
+   ```bash
+   HALLWAY_LIVE=1 ANTHROPIC_API_KEY=<your key> pnpm hallway eval --url http://127.0.0.1:4200/ --key apps/parcel-tracker/bugs.json --clean-url "http://127.0.0.1:4200/?clean=1" --goal "Track parcel PX1234567 and move the delivery to another day" --label parcel-live-1
+   ```
+   36 persona runs (≈ $11–$36); the report puts its recall next to demo-buggy's. Optional: the same against a local Tally or Folio build with a hand-written key (DECISIONS.md 016).
 5. **HW-204: prompt and tool experiments.** Plan, commands and budget in `evals/EXPERIMENT-PLAN.md` (start with the 1-repeat pass, ≈ $25–$85). Keep winners, record them in the plan's log, and re-run item 4 to confirm the gate.
 
 ## Accounts to create
@@ -45,6 +50,7 @@ Commands the owner runs with their own API key (`HALLWAY_LIVE=1`). Each one says
 
 Choices made during the build. Change any you disagree with.
 
+- **Open question 1, second test target:** Parcelly (`apps/parcel-tracker`, built here with its own 8-issue key) instead of Tally/Folio, which are read-only to me; a Tally/Folio key and run are yours if you want them (DECISIONS.md 016).
 - **HW-205, persona model:** the default model stays until your paired evals show Sonnet 5.5 within 5 points on recall and precision (rule in DECISIONS.md 015).
 - **Open question 4, sign-in for target apps:** test credentials per run (typed by a tool, never shown to the model, redacted everywhere) plus an optional saved `storageState`. DECISIONS.md 014.
 

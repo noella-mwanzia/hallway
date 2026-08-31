@@ -1,0 +1,174 @@
+{
+  "app": "parcel-tracker",
+  "bugs": [
+    {
+      "id": "tracking-format",
+      "flag": "tracking-format",
+      "title": "Tracking number rejects spaces and lower case with a bare \"Invalid.\"",
+      "category": "usability",
+      "severity": "major",
+      "route": "/track",
+      "personas": ["impatient-mobile", "careful-first-timer", "non-native-speaker"],
+      "mobileOnly": false,
+      "repro": ["Open /", "Enter \"px 123 4567\"", "Press Track"],
+      "expected": "The parcel is found, or the error explains the format",
+      "actual": "The page says only \"Invalid.\" and there is no format hint on the field",
+      "hints": [
+        "invalid",
+        "tracking number",
+        "format",
+        "lower case",
+        "lowercase",
+        "spaces",
+        "not found",
+        "no hint"
+      ]
+    },
+    {
+      "id": "low-contrast-continue",
+      "flag": "low-contrast-continue",
+      "title": "The link to reschedule is very low-contrast grey text",
+      "category": "accessibility",
+      "severity": "major",
+      "route": "/track",
+      "personas": ["careful-first-timer", "impatient-mobile"],
+      "mobileOnly": false,
+      "repro": ["Track PX1234567", "Look for how to reschedule"],
+      "expected": "A clearly visible button or link",
+      "actual": "\"Continue to reschedule\" is light grey (#c9c9c9) on white, easy to miss",
+      "hints": [
+        "contrast",
+        "grey",
+        "gray",
+        "hard to see",
+        "faint",
+        "barely visible",
+        "reschedule link",
+        "missed"
+      ]
+    },
+    {
+      "id": "unlabelled-time-select",
+      "flag": "unlabelled-time-select",
+      "title": "Time-window dropdown has no label",
+      "category": "accessibility",
+      "severity": "minor",
+      "route": "/reschedule",
+      "personas": ["keyboard-only", "careful-first-timer"],
+      "mobileOnly": false,
+      "repro": ["Go to /reschedule", "Inspect the dropdown next to the delivery days"],
+      "expected": "It is labelled \"Preferred time window\"",
+      "actual": "The combobox has no accessible name",
+      "hints": [
+        "label",
+        "unlabelled",
+        "unlabeled",
+        "no name",
+        "dropdown",
+        "combobox",
+        "select",
+        "time window"
+      ]
+    },
+    {
+      "id": "tiny-radio-targets",
+      "flag": "tiny-radio-targets",
+      "title": "Delivery-day options only respond to the tiny radio dot",
+      "category": "usability",
+      "severity": "minor",
+      "route": "/reschedule",
+      "personas": ["impatient-mobile", "power-user"],
+      "mobileOnly": false,
+      "repro": ["Go to /reschedule", "Click the text of a delivery day"],
+      "expected": "Clicking the day text selects it",
+      "actual": "Only the small radio circle is clickable; the text is not a label",
+      "hints": [
+        "radio",
+        "click the text",
+        "tiny",
+        "small target",
+        "not selected",
+        "option text",
+        "label"
+      ]
+    },
+    {
+      "id": "error-title-on-success",
+      "flag": "error-title-on-success",
+      "title": "The confirmation page is titled \"Error\" although rescheduling worked",
+      "category": "copy",
+      "severity": "major",
+      "route": "/done",
+      "personas": ["careful-first-timer", "non-native-speaker"],
+      "mobileOnly": false,
+      "repro": ["Reschedule a delivery"],
+      "expected": "A success heading such as \"All set\"",
+      "actual": "The heading and page title say \"Error\" above a success message",
+      "hints": ["error", "title", "heading", "confusing", "success", "contradict", "worked"]
+    },
+    {
+      "id": "help-leaves-site",
+      "flag": "help-leaves-site",
+      "title": "Contact support opens another site in a new window",
+      "category": "functional",
+      "severity": "minor",
+      "route": "/help",
+      "personas": ["power-user", "careful-first-timer"],
+      "mobileOnly": false,
+      "repro": ["Open /help", "Click Contact support"],
+      "expected": "Support contact details on Parcelly",
+      "actual": "A new window to another domain (which Hallway blocks); nothing useful appears",
+      "hints": [
+        "contact support",
+        "new window",
+        "new tab",
+        "another site",
+        "external",
+        "nothing happened",
+        "blocked",
+        "help"
+      ]
+    },
+    {
+      "id": "unexplained-disabled-submit",
+      "flag": "unexplained-disabled-submit",
+      "title": "Confirm is disabled until the optional newsletter box is ticked",
+      "category": "usability",
+      "severity": "blocker",
+      "route": "/reschedule",
+      "personas": ["careful-first-timer", "keyboard-only", "power-user", "impatient-mobile"],
+      "mobileOnly": false,
+      "repro": [
+        "Go to /reschedule",
+        "Pick a day",
+        "Try Confirm new day without ticking \"Send me Parcelly news (optional)\""
+      ],
+      "expected": "Confirm works; the newsletter is optional",
+      "actual": "The button stays disabled with no explanation until the optional box is ticked",
+      "hints": [
+        "disabled",
+        "greyed out",
+        "grayed out",
+        "can't confirm",
+        "cannot confirm",
+        "newsletter",
+        "optional",
+        "news"
+      ]
+    },
+    {
+      "id": "utc-times",
+      "flag": "utc-times",
+      "title": "Delivery times are shown in UTC instead of local time",
+      "category": "usability",
+      "severity": "minor",
+      "route": "/track",
+      "personas": ["non-native-speaker", "slow-connection", "careful-first-timer"],
+      "mobileOnly": false,
+      "repro": ["Track PX1234567 from a browser outside UTC"],
+      "expected": "Times in the visitor's time zone",
+      "actual": "Times are shown as \"13:00 UTC\"",
+      "hints": ["utc", "time zone", "timezone", "local time", "wrong time", "confusing time"]
+    }
+  ]
+}

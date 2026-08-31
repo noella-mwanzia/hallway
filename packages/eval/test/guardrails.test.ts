@@ -101,3 +101,40 @@ describe('cost guardrails (HW-206)', () => {
     expect(md).toContain('**a**: cost per run up 50% ($1.0000 → $1.5000)');
   });
 });
+
+describe('second target next to demo-buggy (HW-207)', () => {
+  it('lists the latest eval of other apps in the report', async () => {
+    const { mkdtemp: mk } = await import('node:fs/promises');
+    const { writeEval, toEvalFile: tf } = await import('../src');
+    const dir = await mk(join(tmpdir(), 'hallway-others-'));
+    const metrics = (recall: number): EvalMetrics => ({
+      repeats: 1,
+      castRecall: recall,
+      precision: 0.9,
+      falsePositivesClean: 0,
+      unmatchedBuggy: 0,
+      totalIssues: 0,
+      goalSuccessBuggy: 1,
+      goalSuccessClean: 1,
+      totalCostUsd: 0,
+      costPerBugFound: null,
+      bugs: [],
+      personas: [],
+    });
+    const meta = {
+      date: '2026-11-26',
+      goal: 'g',
+      model: 'm',
+      judge: 'heuristic' as const,
+      offline: false,
+    };
+    await writeEval(dir, tf({ ...meta, label: 'demo', app: 'demo-buggy' }, metrics(0.7), []));
+    const second = await writeEval(
+      dir,
+      tf({ ...meta, label: 'parcel', app: 'parcel-tracker' }, metrics(0.5), []),
+    );
+    const md = (await import('node:fs')).readFileSync(second.md, 'utf8');
+    expect(md).toContain('| **parcel-tracker** (this eval) | 50.0% | 90.0% | live | |');
+    expect(md).toContain('| demo-buggy | 70.0% | 90.0% | live | `2026-11-26-demo.json` |');
+  });
+});

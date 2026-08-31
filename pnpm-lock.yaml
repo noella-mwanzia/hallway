@@ -70,6 +70,18 @@ importers:
         specifier: 3.2.7
         version: 3.2.7(@types/node@22.20.7)(tsx@4.20.6)(yaml@2.9.1)
 
+  apps/parcel-tracker:
+    devDependencies:
+      '@hallway/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@hallway/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
+      vitest:
+        specifier: 3.2.7
+        version: 3.2.7(@types/node@22.20.7)(tsx@4.20.6)(yaml@2.9.1)
+
   apps/web:
     dependencies:
       '@hallway/shared':

@@ -95,6 +95,27 @@ describe('LocalPlaywrightSession', () => {
     }
   }, 30_000);
 
+  it('target=_blank links and window.open never crash the run or open anything (popups)', async () => {
+    const s = await LocalPlaywrightSession.start({
+      constraints: desktop,
+      allowlist: [server.host],
+      blockPaymentUrls: true,
+    });
+    try {
+      await s.page.goto(`${server.url}/popups`);
+      await s.page.getByRole('link', { name: 'Contact support' }).click();
+      await s.page.getByRole('link', { name: 'Same-site new tab' }).click();
+      await s.page.getByRole('button', { name: 'Open window' }).click();
+      await s.page.waitForTimeout(800);
+      expect(s.context.pages()).toEqual([s.page]);
+      expect(s.page.url()).toBe(`${server.url}/popups`);
+      const reasons = s.takeBlocked().map((b) => b.reason);
+      expect(reasons.filter((r) => r === 'popup').length).toBeGreaterThanOrEqual(3);
+    } finally {
+      await s.close();
+    }
+  }, 30_000);
+
   it('blocks payment URLs on an allowlisted host, unless turned off', async () => {
     const s = await LocalPlaywrightSession.start({
       constraints: desktop,

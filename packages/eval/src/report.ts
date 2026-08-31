@@ -105,7 +105,29 @@ const usd = (x: number | null) => (x === null ? 'n/a' : `$${x.toFixed(4)}`);
 const delta = (a: number | null, b: number | null) =>
   a === null || b === null ? '' : ` (${a >= b ? '+' : ''}${((a - b) * 100).toFixed(1)} pts)`;
 
-export function evalMarkdown(file: EvalFile, previous?: { file: string; data: EvalFile }): string {
+/** The latest eval of every app in `dir`, newest file first per app. */
+export function latestEvalsByApp(dir: string): Map<string, { file: string; data: EvalFile }> {
+  const out = new Map<string, { file: string; data: EvalFile }>();
+  if (!existsSync(dir)) return out;
+  for (const f of readdirSync(dir)
+    .filter((x) => x.endsWith('.json'))
+    .sort()
+    .reverse()) {
+    try {
+      const data = JSON.parse(readFileSync(join(dir, f), 'utf8')) as EvalFile;
+      if (data.kind === 'eval' && !out.has(data.app)) out.set(data.app, { file: f, data });
+    } catch {
+      // not an eval file
+    }
+  }
+  return out;
+}
+
+export function evalMarkdown(
+  file: EvalFile,
+  previous?: { file: string; data: EvalFile },
+  others: { file: string; data: EvalFile }[] = [],
+): string {
   const m = file.metrics;
   const p = previous?.data.metrics;
   const warnings = costWarnings(m, p);
@@ -140,6 +162,20 @@ export function evalMarkdown(file: EvalFile, previous?: { file: string; data: Ev
           ...warnings.map(
             (w) =>
               `- **${w.personaId}**: cost per run up ${((w.ratio - 1) * 100).toFixed(0)}% (${usd(w.before)} → ${usd(w.after)}).`,
+          ),
+          '',
+        ]
+      : []),
+    ...(others.length
+      ? [
+          '## Other targets (latest eval of each)',
+          '',
+          '| App | Cast recall | Precision | Live? | File |',
+          '|---|---|---|---|---|',
+          `| **${file.app}** (this eval) | ${pct(m.castRecall)} | ${pct(m.precision)} | ${file.offline ? 'offline' : 'live'} | |`,
+          ...others.map(
+            (o) =>
+              `| ${o.data.app} | ${pct(o.data.metrics.castRecall)} | ${pct(o.data.metrics.precision)} | ${o.data.offline ? 'offline' : 'live'} | \`${o.file}\` |`,
           ),
           '',
         ]
@@ -183,7 +219,8 @@ export async function writeEval(
   const base = join(dir, `${file.date}-${file.label}`);
   const previous = findPreviousEval(dir, file.app, `${base}.json`);
   await writeFile(`${base}.json`, `${JSON.stringify(file, null, 2)}\n`);
-  await writeFile(`${base}.md`, evalMarkdown(file, previous));
+  const others = [...latestEvalsByApp(dir).values()].filter((o) => o.data.app !== file.app);
+  await writeFile(`${base}.md`, evalMarkdown(file, previous, others));
   return {
     md: `${base}.md`,
     json: `${base}.json`,

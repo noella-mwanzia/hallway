@@ -1,0 +1,300 @@
+{
+  "kind": "eval",
+  "date": "2026-08-31",
+  "label": "parcel-offline",
+  "app": "parcel-tracker",
+  "goal": "Track parcel PX1234567 and move the delivery to another day",
+  "model": "OFFLINE · explorer (FakeModel)",
+  "judge": "heuristic",
+  "offline": true,
+  "metrics": {
+    "repeats": 1,
+    "castRecall": 0,
+    "precision": null,
+    "falsePositivesClean": 0,
+    "unmatchedBuggy": 0,
+    "totalIssues": 0,
+    "goalSuccessBuggy": 0,
+    "goalSuccessClean": 0,
+    "totalCostUsd": 0.31311,
+    "costPerBugFound": null,
+    "personas": [
+      {
+        "personaId": "careful-first-timer",
+        "expected": [
+          "error-title-on-success",
+          "help-leaves-site",
+          "low-contrast-continue",
+          "tracking-format",
+          "unexplained-disabled-submit",
+          "unlabelled-time-select",
+          "utc-times"
+        ],
+        "recall": 0,
+        "precision": null,
+        "successBuggy": 0,
+        "successClean": 0,
+        "costPerRun": 0.0261775,
+        "secondsPerRun": 3.4385,
+        "issuesPerRun": 0
+      },
+      {
+        "personaId": "impatient-mobile",
+        "expected": [
+          "low-contrast-continue",
+          "tiny-radio-targets",
+          "tracking-format",
+          "unexplained-disabled-submit"
+        ],
+        "recall": 0,
+        "precision": null,
+        "successBuggy": 0,
+        "successClean": 0,
+        "costPerRun": 0.026153000000000003,
+        "secondsPerRun": 3.7775,
+        "issuesPerRun": 0
+      },
+      {
+        "personaId": "keyboard-only",
+        "expected": ["unexplained-disabled-submit", "unlabelled-time-select"],
+        "recall": 0,
+        "precision": null,
+        "successBuggy": 0,
+        "successClean": 0,
+        "costPerRun": 0.0262275,
+        "secondsPerRun": 3.2995,
+        "issuesPerRun": 0
+      },
+      {
+        "personaId": "non-native-speaker",
+        "expected": ["error-title-on-success", "tracking-format", "utc-times"],
+        "recall": 0,
+        "precision": null,
+        "successBuggy": 0,
+        "successClean": 0,
+        "costPerRun": 0.026066,
+        "secondsPerRun": 3.418,
+        "issuesPerRun": 0
+      },
+      {
+        "personaId": "power-user",
+        "expected": ["help-leaves-site", "tiny-radio-targets", "unexplained-disabled-submit"],
+        "recall": 0,
+        "precision": null,
+        "successBuggy": 0,
+        "successClean": 0,
+        "costPerRun": 0.0260105,
+        "secondsPerRun": 3.3890000000000002,
+        "issuesPerRun": 0
+      },
+      {
+        "personaId": "slow-connection",
+        "expected": ["utc-times"],
+        "recall": 0,
+        "precision": null,
+        "successBuggy": 0,
+        "successClean": 0,
+        "costPerRun": 0.0259205,
+        "secondsPerRun": 14.621,
+        "issuesPerRun": 0
+      }
+    ],
+    "bugs": [
+      {
+        "bugId": "tracking-format",
+        "hitRateExpected": 0,
+        "repeatsFound": 0,
+        "foundBy": []
+      },
+      {
+        "bugId": "low-contrast-continue",
+        "hitRateExpected": 0,
+        "repeatsFound": 0,
+        "foundBy": []
+      },
+      {
+        "bugId": "unlabelled-time-select",
+        "hitRateExpected": 0,
+        "repeatsFound": 0,
+        "foundBy": []
+      },
+      {
+        "bugId": "tiny-radio-targets",
+        "hitRateExpected": 0,
+        "repeatsFound": 0,
+        "foundBy": []
+      },
+      {
+        "bugId": "error-title-on-success",
+        "hitRateExpected": 0,
+        "repeatsFound": 0,
+        "foundBy": []
+      },
+      {
+        "bugId": "help-leaves-site",
+        "hitRateExpected": 0,
+        "repeatsFound": 0,
+        "foundBy": []
+      },
+      {
+        "bugId": "unexplained-disabled-submit",
+        "hitRateExpected": 0,
+        "repeatsFound": 0,
+        "foundBy": []
+      },
+      {
+        "bugId": "utc-times",
+        "hitRateExpected": 0,
+        "repeatsFound": 0,
+        "foundBy": []
+      }
+    ]
+  },
+  "runs": [
+    {
+      "personaId": "careful-first-timer",
+      "repeat": 1,
+      "mode": "buggy",
+      "outcome": {
+        "status": "gave_up",
+        "reason": "Offline explorer ran out of new things to try (no model was used)."
+      },
+      "costUsd": 0.026226,
+      "durationMs": 3400,
+      "dir": ".hallway/runs/run-2026-08-31T23-37-16-a01015-r1-buggy/careful-first-timer"
+    },
+    {
+      "personaId": "impatient-mobile",
+      "repeat": 1,
+      "mode": "buggy",
+      "outcome": {
+        "status": "gave_up",
+        "reason": "Offline explorer ran out of new things to try (no model was used)."
+      },
+      "costUsd": 0.026203,
+      "durationMs": 3641,
+      "dir": ".hallway/runs/run-2026-08-31T23-37-16-a01015-r1-buggy/impatient-mobile"
+    },
+    {
+      "personaId": "keyboard-only",
+      "repeat": 1,
+      "mode": "buggy",
+      "outcome": {
+        "status": "gave_up",
+        "reason": "Offline explorer ran out of new things to try (no model was used)."
+      },
+      "costUsd": 0.026277,
+      "durationMs": 3209,
+      "dir": ".hallway/runs/run-2026-08-31T23-37-16-a01015-r1-buggy/keyboard-only"
+    },
+    {
+      "personaId": "non-native-speaker",
+      "repeat": 1,
+      "mode": "buggy",
+      "outcome": {
+        "status": "gave_up",
+        "reason": "Offline explorer ran out of new things to try (no model was used)."
+      },
+      "costUsd": 0.026116,
+      "durationMs": 3318,
+      "dir": ".hallway/runs/run-2026-08-31T23-37-16-a01015-r1-buggy/non-native-speaker"
+    },
+    {
+      "personaId": "power-user",
+      "repeat": 1,
+      "mode": "buggy",
+      "outcome": {
+        "status": "gave_up",
+        "reason": "Offline explorer ran out of new things to try (no model was used)."
+      },
+      "costUsd": 0.02606,
+      "durationMs": 3277,
+      "dir": ".hallway/runs/run-2026-08-31T23-37-16-a01015-r1-buggy/power-user"
+    },
+    {
+      "personaId": "slow-connection",
+      "repeat": 1,
+      "mode": "buggy",
+      "outcome": {
+        "status": "gave_up",
+        "reason": "Offline explorer ran out of new things to try (no model was used)."
+      },
+      "costUsd": 0.025973,
+      "durationMs": 13490,
+      "dir": ".hallway/runs/run-2026-08-31T23-37-16-a01015-r1-buggy/slow-connection"
+    },
+    {
+      "personaId": "careful-first-timer",
+      "repeat": 1,
+      "mode": "clean",
+      "outcome": {
+        "status": "gave_up",
+        "reason": "Offline explorer ran out of new things to try (no model was used)."
+      },
+      "costUsd": 0.026129,
+      "durationMs": 3477,
+      "dir": ".hallway/runs/run-2026-08-31T23-37-16-a01015-r1-clean/careful-first-timer"
+    },
+    {
+      "personaId": "impatient-mobile",
+      "repeat": 1,
+      "mode": "clean",
+      "outcome": {
+        "status": "gave_up",
+        "reason": "Offline explorer ran out of new things to try (no model was used)."
+      },
+      "costUsd": 0.026103,
+      "durationMs": 3914,
+      "dir": ".hallway/runs/run-2026-08-31T23-37-16-a01015-r1-clean/impatient-mobile"
+    },
+    {
+      "personaId": "keyboard-only",
+      "repeat": 1,
+      "mode": "clean",
+      "outcome": {
+        "status": "gave_up",
+        "reason": "Offline explorer ran out of new things to try (no model was used)."
+      },
+      "costUsd": 0.026178,
+      "durationMs": 3390,
+      "dir": ".hallway/runs/run-2026-08-31T23-37-16-a01015-r1-clean/keyboard-only"
+    },
+    {
+      "personaId": "non-native-speaker",
+      "repeat": 1,
+      "mode": "clean",
+      "outcome": {
+        "status": "gave_up",
+        "reason": "Offline explorer ran out of new things to try (no model was used)."
+      },
+      "costUsd": 0.026016,
+      "durationMs": 3518,
+      "dir": ".hallway/runs/run-2026-08-31T23-37-16-a01015-r1-clean/non-native-speaker"
+    },
+    {
+      "personaId": "power-user",
+      "repeat": 1,
+      "mode": "clean",
+      "outcome": {
+        "status": "gave_up",
+        "reason": "Offline explorer ran out of new things to try (no model was used)."
+      },
+      "costUsd": 0.025961,
+      "durationMs": 3501,
+      "dir": ".hallway/runs/run-2026-08-31T23-37-16-a01015-r1-clean/power-user"
+    },
+    {
+      "personaId": "slow-connection",
+      "repeat": 1,
+      "mode": "clean",
+      "outcome": {
+        "status": "gave_up",
+        "reason": "Offline explorer ran out of new things to try (no model was used)."
+      },
+      "costUsd": 0.025868,
+      "durationMs": 15752,
+      "dir": ".hallway/runs/run-2026-08-31T23-37-16-a01015-r1-clean/slow-connection"
+    }
+  ],
+  "issues": []
+}
