@@ -30,6 +30,8 @@ Commands the owner runs with their own API key (`HALLWAY_LIVE=1`). Each one says
    HALLWAY_LIVE=1 ANTHROPIC_API_KEY=<your key> pnpm hallway eval --url http://localhost:4100/ --label live-1
    ```
    6 personas × 3 repeats × buggy + clean = 36 persona runs (≈ $11–$36). Gate: cast recall ≥ 60%, precision ≥ 80%. Commit `evals/<date>-live-1.*`.
+5. **HW-204: prompt and tool experiments.** Plan, commands and budget in `evals/EXPERIMENT-PLAN.md` (start with the 1-repeat pass, ≈ $25–$85). Keep winners, record them in the plan's log, and re-run item 4 to confirm the gate.
+
 6. **HW-205: Sonnet personas vs the default model.** After item 4 (or 5's winning settings), with demo-buggy running:
    ```bash
    HALLWAY_LIVE=1 ANTHROPIC_API_KEY=<your key> pnpm hallway eval --url http://localhost:4100/ --label sonnet-1 --persona-model claude-sonnet-5-5
@@ -40,7 +42,6 @@ Commands the owner runs with their own API key (`HALLWAY_LIVE=1`). Each one says
    HALLWAY_LIVE=1 ANTHROPIC_API_KEY=<your key> pnpm hallway eval --url http://127.0.0.1:4200/ --key apps/parcel-tracker/bugs.json --clean-url "http://127.0.0.1:4200/?clean=1" --goal "Track parcel PX1234567 and move the delivery to another day" --label parcel-live-1
    ```
    36 persona runs (≈ $11–$36); the report puts its recall next to demo-buggy's. Optional: the same against a local Tally or Folio build with a hand-written key (DECISIONS.md 016).
-5. **HW-204: prompt and tool experiments.** Plan, commands and budget in `evals/EXPERIMENT-PLAN.md` (start with the 1-repeat pass, ≈ $25–$85). Keep winners, record them in the plan's log, and re-run item 4 to confirm the gate.
 
 ## Accounts to create
 
