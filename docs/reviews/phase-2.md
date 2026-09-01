@@ -39,6 +39,10 @@ Also in this phase: the run-1 flake was found (`browser.test.ts`, a fire-and-for
 - **Builder knows the bugs.** The same agent planted the bugs, wrote the personas and wrote the prompts. Mitigations: persona leak check, Parcelly's key written before tuning, and variants that change behaviour generally, not per bug. The owner should still skim any prompt change for bug-specific hints.
 - **CI time** was 3 min 14 s at the last push and has grown since (eval and Parcelly tests). Watched on this push.
 
+## Addendum: GitHub CI on the merge
+
+The CI run of the merged `main` (45723334363) failed on the same redirect test: on the slower Linux runner the failed load, the `requestfailed` event and Chrome's error page arrived in an order the first fix didn't cover, so `waitForRestore()` returned before a restore had started and the page was still on `chrome-error://`. Fixed on `phase-2`: the restore starts from whichever event comes last, and `waitForRestore()` itself waits (up to 3 s) while the page is on an error page left by a recorded block, starting the restore if no event did. Checked with 5 sequential runs of the browser and tool tests and 12 runs under 4× parallel load, all green. Also made `@hallway/config/vitest`'s type declaration self-contained (several Vite copies from optional peers broke typechecking). Re-pushed.
+
 ## Verdict
 
 **Go.** Every Phase 2 ticket is done or done (offline) with its live check queued in `docs/owner-inbox.md`. The gate is met offline, with its numbers owner-only. Merge `phase-2` into `main` with `--no-ff`, push `main`, then cut `phase-3`.

@@ -107,20 +107,18 @@ export class LocalPlaywrightSession implements BrowserSession {
       if (req.redirectedFrom() && !isAllowed(options.allowlist, req.url())) {
         session.record(req.url(), 'off_allowlist', true);
         session.beginRestore();
+        // The error page may already be showing (event order varies).
+        if (page.url().startsWith('chrome-error://')) session.doRestore();
       }
     });
     page.on('framenavigated', (frame) => {
       if (
-        frame !== page.mainFrame() ||
-        !session.restorePending ||
-        !frame.url().startsWith('chrome-error://')
-      )
-        return;
-      session.restorePending = false;
-      void page
-        .goBack({ waitUntil: 'domcontentloaded' })
-        .catch(() => undefined)
-        .finally(() => session.endRestore());
+        frame === page.mainFrame() &&
+        session.restorePending &&
+        frame.url().startsWith('chrome-error://')
+      ) {
+        session.doRestore();
+      }
     });
     // A popup to anywhere is closed; the agent works in one tab. Same-site popups are reported too.
     context.on('page', (p) => {
@@ -182,14 +180,47 @@ export class LocalPlaywrightSession implements BrowserSession {
     });
   }
 
+  private restoreStarted = false;
+
+  /** Goes back from Chrome's error page to where the persona was. Runs once per refused redirect. */
+  private doRestore(): void {
+    if (this.restoreStarted) return;
+    this.restoreStarted = true;
+    void this.page
+      .goBack({ waitUntil: 'domcontentloaded' })
+      .catch(() => undefined)
+      .finally(() => this.endRestore());
+  }
+
   private endRestore(): void {
     this.restorePending = false;
+    this.restoreStarted = false;
     this.finishRestore?.();
     this.finishRestore = undefined;
   }
 
-  waitForRestore(): Promise<void> {
-    return this.restoring;
+  /**
+   * Waits until the page is back where it was after a refused redirect. The failed load, the
+   * `requestfailed` event and Chrome's error page can arrive in any order, so this also waits
+   * (up to 3 s) while the page is on an error page that a restore is about to undo.
+   */
+  async waitForRestore(): Promise<void> {
+    const deadline = Date.now() + 3_000;
+    while (Date.now() < deadline) {
+      if (this.restorePending) {
+        await this.restoring;
+        continue;
+      }
+      if (!this.page.url().startsWith('chrome-error://')) return;
+      const last = this.blocked.at(-1);
+      if (last?.navigation && last.reason === 'off_allowlist') {
+        // Blocked and recorded, but the error page arrived after the restore check: undo it now.
+        this.beginRestore();
+        this.doRestore();
+        continue;
+      }
+      await new Promise((r) => setTimeout(r, 50));
+    }
   }
 
   takeBlocked(): BlockedRequest[] {
