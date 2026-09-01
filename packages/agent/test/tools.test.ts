@@ -121,6 +121,15 @@ describe('tools', () => {
     expect(ok(await box.run('back', {}))).toContain('/tools');
   });
 
+  it('a redirect off the allowlist is reported, not an error, and the persona stays put', async () => {
+    const out = await box.run('navigate', { url: '/redirect-out' });
+    expect(out.isError, out.summary).toBe(false);
+    expect(out.summary).toContain(
+      'Blocked by Hallway: https://example.com/landed is outside the app under test',
+    );
+    expect(session.page.url()).toBe(`${server.url}/tools`);
+  });
+
   it('scroll moves and notices the bottom', async () => {
     expect(ok(await box.run('scroll', { direction: 'down', amount: 'page' }))).toMatch(
       /^Scrolled down\./,

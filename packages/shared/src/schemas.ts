@@ -265,6 +265,11 @@ export const Bug = z.strictObject({
   repro: z.array(z.string().min(1)).min(1),
   expected: z.string().min(1),
   actual: z.string().min(1),
+  /**
+   * Words and phrases a report of this bug is likely to contain. Used only by the offline
+   * heuristic matcher (scoring); personas never see the answer key.
+   */
+  hints: z.array(z.string().min(2)).default([]),
 });
 export type Bug = z.infer<typeof Bug>;
 

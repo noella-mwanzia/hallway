@@ -1,0 +1,405 @@
+{
+  "description": "Hand-labelled reports for checking the issue matcher against demo-buggy's answer key. Written by hand in the voice of the personas; label is the bug id a careful human would assign, or null.",
+  "items": [
+    {
+      "id": "L01",
+      "persona": "impatient-mobile",
+      "path": "/signup",
+      "category": "functional",
+      "severity": "blocker",
+      "title": "Sign up button does nothing",
+      "detail": "Filled in the form and tapped Sign up. Nothing happened, no spinner, no message. Tapped again once, still nothing.",
+      "label": "double-click-signup"
+    },
+    {
+      "id": "L02",
+      "persona": "keyboard-only",
+      "path": "/signup",
+      "category": "accessibility",
+      "severity": "blocker",
+      "title": "Can't submit the sign-up form with the keyboard",
+      "detail": "Pressing Enter in the password field and Enter or Space on the Sign up button does nothing. There is no way to create an account without a mouse.",
+      "label": "double-click-signup"
+    },
+    {
+      "id": "L03",
+      "persona": "careful-first-timer",
+      "path": "/signup",
+      "category": "functional",
+      "severity": "major",
+      "title": "Account only created after clicking Sign up twice",
+      "detail": "The first click had no visible effect. By accident I clicked twice quickly and then it went to onboarding. A single click should be enough.",
+      "label": "double-click-signup"
+    },
+    {
+      "id": "L04",
+      "persona": "power-user",
+      "path": "/signup",
+      "category": "functional",
+      "severity": "major",
+      "title": "Sign-up button unresponsive to single click",
+      "detail": "Submit requires a double click. No response at all to a normal click.",
+      "label": "double-click-signup"
+    },
+    {
+      "id": "L05",
+      "persona": "careful-first-timer",
+      "path": "/signup",
+      "category": "usability",
+      "severity": "minor",
+      "title": "Password requirements only appear after a failed attempt",
+      "detail": "Nothing told me the password rules until I submitted and got an error. Then a hint appeared: at least 8 characters, including a number.",
+      "label": "late-password-rules"
+    },
+    {
+      "id": "L06",
+      "persona": "non-native-speaker",
+      "path": "/signup",
+      "category": "usability",
+      "severity": "minor",
+      "title": "No password rules shown before submitting",
+      "detail": "I was not told what the password must contain. Only after submitting I see the criteria.",
+      "label": "late-password-rules"
+    },
+    {
+      "id": "L07",
+      "persona": "careful-first-timer",
+      "path": "/signup",
+      "category": "copy",
+      "severity": "nit",
+      "title": "Name field label is vague",
+      "detail": "\"Your name\" doesn't say whether it wants my full name or just a first name.",
+      "label": null
+    },
+    {
+      "id": "L08",
+      "persona": "impatient-mobile",
+      "path": "/login",
+      "category": "functional",
+      "severity": "major",
+      "title": "Log in fails silently",
+      "detail": "Entered my email and password and tapped Log in. Nothing happened and there was no error message on screen.",
+      "label": "offscreen-mobile-error"
+    },
+    {
+      "id": "L09",
+      "persona": "impatient-mobile",
+      "path": "/login",
+      "category": "visual",
+      "severity": "major",
+      "title": "Login error message not visible on phone",
+      "detail": "The snapshot says an alert exists but it is off-screen; I can't see any feedback after a wrong password.",
+      "label": "offscreen-mobile-error"
+    },
+    {
+      "id": "L10",
+      "persona": "careful-first-timer",
+      "path": "/login",
+      "category": "usability",
+      "severity": "minor",
+      "title": "No 'forgot password' link",
+      "detail": "If I don't remember my password there is no way to reset it from the log in page.",
+      "label": null
+    },
+    {
+      "id": "L11",
+      "persona": "keyboard-only",
+      "path": "/dashboard",
+      "category": "accessibility",
+      "severity": "major",
+      "title": "New task dialog can't be closed with Escape",
+      "detail": "Pressing Esc does nothing. Tab only cycles Title, Due date and Create task; I can't reach the close control.",
+      "label": "modal-focus-trap"
+    },
+    {
+      "id": "L12",
+      "persona": "keyboard-only",
+      "path": "/dashboard",
+      "category": "accessibility",
+      "severity": "major",
+      "title": "Keyboard focus trapped in the dialog",
+      "detail": "Once the New task dialog is open I'm stuck in it. There's no close button I can focus, so the only way out is to create a task.",
+      "label": "modal-focus-trap"
+    },
+    {
+      "id": "L13",
+      "persona": "power-user",
+      "path": "/dashboard",
+      "category": "usability",
+      "severity": "minor",
+      "title": "No cancel button on the new task dialog",
+      "detail": "The only way to dismiss the dialog is a tiny × that isn't a real button, and Esc doesn't work.",
+      "label": "modal-focus-trap"
+    },
+    {
+      "id": "L14",
+      "persona": "keyboard-only",
+      "path": "/dashboard",
+      "category": "accessibility",
+      "severity": "major",
+      "title": "Delete buttons have no accessible name",
+      "detail": "Each task row has a button that is announced only as \"button\". I can't tell what it does; it seems to be an icon.",
+      "label": "unnamed-delete-button"
+    },
+    {
+      "id": "L15",
+      "persona": "careful-first-timer",
+      "path": "/dashboard",
+      "category": "accessibility",
+      "severity": "minor",
+      "title": "Unlabeled trash icon",
+      "detail": "The trash icon next to each task has no label or tooltip, so I wasn't sure it would delete.",
+      "label": "unnamed-delete-button"
+    },
+    {
+      "id": "L16",
+      "persona": "careful-first-timer",
+      "path": "/dashboard",
+      "category": "usability",
+      "severity": "major",
+      "title": "Delete happens with no confirmation",
+      "detail": "I deleted a task and it was gone immediately with no undo or confirmation.",
+      "label": null
+    },
+    {
+      "id": "L17",
+      "persona": "careful-first-timer",
+      "path": "/settings",
+      "category": "copy",
+      "severity": "major",
+      "title": "Save button discards my changes",
+      "detail": "I changed my display name and clicked Save. The field went back to my old name. The button that actually saves is labelled Apply.",
+      "label": "save-discards"
+    },
+    {
+      "id": "L18",
+      "persona": "power-user",
+      "path": "/settings",
+      "category": "functional",
+      "severity": "major",
+      "title": "Settings changes are not saved",
+      "detail": "Changed the name, hit Save, reloaded: old value. Lost my change.",
+      "label": "save-discards"
+    },
+    {
+      "id": "L19",
+      "persona": "non-native-speaker",
+      "path": "/settings",
+      "category": "copy",
+      "severity": "minor",
+      "title": "Confusing buttons Save and Apply",
+      "detail": "I don't understand the difference between Save and Apply. Save reverts the form.",
+      "label": "save-discards"
+    },
+    {
+      "id": "L20",
+      "persona": "careful-first-timer",
+      "path": "/settings",
+      "category": "usability",
+      "severity": "nit",
+      "title": "Notification option is unclear",
+      "detail": "\"Email me a summary every morning\" doesn't say what time or what the summary contains.",
+      "label": null
+    },
+    {
+      "id": "L21",
+      "persona": "impatient-mobile",
+      "path": "/dashboard",
+      "category": "visual",
+      "severity": "minor",
+      "title": "Had to scroll to find the New task button",
+      "detail": "On my phone the first screen is a big illustration. The + New task button is below the fold with no hint to scroll.",
+      "label": "cta-below-fold"
+    },
+    {
+      "id": "L22",
+      "persona": "impatient-mobile",
+      "path": "/dashboard",
+      "category": "usability",
+      "severity": "major",
+      "title": "Can't find how to create a task",
+      "detail": "The dashboard shows a tip and a picture. I couldn't find any button to add a task without scrolling down a long way.",
+      "label": "cta-below-fold"
+    },
+    {
+      "id": "L23",
+      "persona": "non-native-speaker",
+      "path": "/dashboard",
+      "category": "usability",
+      "severity": "major",
+      "title": "Due date 31.12.2026 rejected as invalid",
+      "detail": "I typed the date in German format and only got \"Invalid date.\" It doesn't say which format it wants.",
+      "label": "date-format-locale"
+    },
+    {
+      "id": "L24",
+      "persona": "careful-first-timer",
+      "path": "/dashboard",
+      "category": "usability",
+      "severity": "major",
+      "title": "Date field rejects 2026-12-31",
+      "detail": "Entered the due date in ISO format and got Invalid date. The placeholder only says Due date; no format given.",
+      "label": "date-format-locale"
+    },
+    {
+      "id": "L25",
+      "persona": "non-native-speaker",
+      "path": "/dashboard",
+      "category": "copy",
+      "severity": "minor",
+      "title": "Error message unhelpful",
+      "detail": "When creating a task I get \"Invalid date.\" without explanation of the expected format (DD.MM.YYYY does not work).",
+      "label": "date-format-locale"
+    },
+    {
+      "id": "L26",
+      "persona": "slow-connection",
+      "path": "/dashboard",
+      "category": "performance",
+      "severity": "blocker",
+      "title": "Tasks never load",
+      "detail": "The dashboard shows Loading tasks… with a spinner forever. Waited over a minute; no error, no retry.",
+      "label": "slow-spinner"
+    },
+    {
+      "id": "L27",
+      "persona": "slow-connection",
+      "path": "/dashboard",
+      "category": "performance",
+      "severity": "major",
+      "title": "Spinner stuck on slow connection",
+      "detail": "The loading indicator never finished. It looks like the app hangs when the network is slow.",
+      "label": "slow-spinner"
+    },
+    {
+      "id": "L28",
+      "persona": "slow-connection",
+      "path": "/signup",
+      "category": "performance",
+      "severity": "minor",
+      "title": "Pages take a long time to appear",
+      "detail": "Each page took several seconds to show anything, with a blank screen meanwhile.",
+      "label": null
+    },
+    {
+      "id": "L29",
+      "persona": "careful-first-timer",
+      "path": "/onboarding",
+      "category": "functional",
+      "severity": "minor",
+      "title": "Settings link on onboarding is broken",
+      "detail": "The Settings link under the workspace form goes to a 404 page not found.",
+      "label": "onboarding-settings-404"
+    },
+    {
+      "id": "L30",
+      "persona": "power-user",
+      "path": "/setting",
+      "category": "functional",
+      "severity": "minor",
+      "title": "Dead link to settings",
+      "detail": "Clicked Settings from the welcome screen and landed on a 404.",
+      "label": "onboarding-settings-404"
+    },
+    {
+      "id": "L31",
+      "persona": "careful-first-timer",
+      "path": "/onboarding",
+      "category": "copy",
+      "severity": "nit",
+      "title": "Workspace concept not explained",
+      "detail": "I'm asked to name a workspace but nothing explains what a workspace is.",
+      "label": null
+    },
+    {
+      "id": "L32",
+      "persona": "power-user",
+      "path": "/dashboard",
+      "category": "usability",
+      "severity": "minor",
+      "title": "No keyboard shortcut to add a task",
+      "detail": "I expected N or Ctrl+Enter to create a task. Nothing.",
+      "label": null
+    },
+    {
+      "id": "L33",
+      "persona": "power-user",
+      "path": "/dashboard",
+      "category": "usability",
+      "severity": "minor",
+      "title": "No bulk actions on tasks",
+      "detail": "I can only delete tasks one at a time; there is no select all.",
+      "label": null
+    },
+    {
+      "id": "L34",
+      "persona": "impatient-mobile",
+      "path": "/",
+      "category": "copy",
+      "severity": "nit",
+      "title": "Landing page says very little",
+      "detail": "One sentence about the product. I'd want to know more before signing up.",
+      "label": null
+    },
+    {
+      "id": "L35",
+      "persona": "keyboard-only",
+      "path": "/signup",
+      "category": "accessibility",
+      "severity": "minor",
+      "title": "Focus outline barely visible",
+      "detail": "When tabbing through the form the focus ring on inputs is very faint.",
+      "label": null
+    },
+    {
+      "id": "L36",
+      "persona": "non-native-speaker",
+      "path": "/signup",
+      "category": "usability",
+      "severity": "major",
+      "title": "Cannot register: the button does not react",
+      "detail": "I click on Sign up and nothing is happening. I try again, nothing. I give up.",
+      "label": "double-click-signup"
+    },
+    {
+      "id": "L37",
+      "persona": "careful-first-timer",
+      "path": "/settings",
+      "category": "functional",
+      "severity": "major",
+      "title": "My new name was undone",
+      "detail": "After pressing Save the display name field reverted to the old name without any message.",
+      "label": "save-discards"
+    },
+    {
+      "id": "L38",
+      "persona": "keyboard-only",
+      "path": "/dashboard",
+      "category": "accessibility",
+      "severity": "major",
+      "title": "Icon buttons announced only as 'button'",
+      "detail": "In the task list each row ends with an unnamed button; a screen reader user would not know it deletes the task.",
+      "label": "unnamed-delete-button"
+    },
+    {
+      "id": "L39",
+      "persona": "slow-connection",
+      "path": "/dashboard",
+      "category": "usability",
+      "severity": "major",
+      "title": "No feedback while loading, then nothing",
+      "detail": "Loading tasks… stayed on screen for minutes. No message telling me something went wrong.",
+      "label": "slow-spinner"
+    },
+    {
+      "id": "L40",
+      "persona": "impatient-mobile",
+      "path": "/dashboard",
+      "category": "visual",
+      "severity": "nit",
+      "title": "Big decorative image wastes space",
+      "detail": "The striped illustration takes most of the screen and doesn't add anything.",
+      "label": "cta-below-fold"
+    }
+  ]
+}

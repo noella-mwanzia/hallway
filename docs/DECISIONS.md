@@ -43,3 +43,9 @@ Playwright routes don't see redirect hops, so a route-only guard let a redirect 
 
 ## 014: Sign-in for target apps: test credentials per run, optional storageState (2026-08-18)
 Open question 4. A run carries test credentials (`RunConfig.credentials`); the agent types them with `fill_credential` without ever seeing the values, and every secret is redacted from prompts, results, logs and transcripts. A saved Playwright `storageState` can start a run already signed in. Revisit if apps with MFA or SSO need a recorded signed-in state per persona.
+
+## 015: Persona model: the default model until Sonnet is proven (provisional, 2026-08-28)
+HW-205 needs live numbers, which are the owner's to run. Rule for the decision: run `hallway eval` on the default model, then `hallway eval --persona-model claude-sonnet-5-5` with the same cast and repeats. Switch personas to Sonnet 5.5 if its cast recall and precision are each within 5 points of the default model and the Phase 2 gate still holds; otherwise stay on the default model. The judge keeps the default model either way. Update this entry with the numbers.
+
+## 016: Second test target: Parcelly now, Tally/Folio by the owner (2026-08-31)
+Open question 1. Tally and Folio live in their own repos, so a local build isn't part of this one, and public sites would mean pointing personas at domains we don't own. The second target is Parcelly (`apps/parcel-tracker`): a separate, framework-free app with its own 8-issue answer key, written before any tuning, to catch overfitting to demo-buggy. When the owner runs a local Tally or Folio build, add a hand-written key and run `hallway eval --key <key> --url <local url>`; the report shows every target side by side.

@@ -1,0 +1,4 @@
+name: snapshot-lean
+description: Halve the snapshot cap (2500 → 1200 tokens).
+hypothesis: Cuts cost per run by a third or more with no recall loss on small apps like demo-buggy.
+snapshotMaxTokens: 1200

@@ -69,15 +69,13 @@ describe('LocalPlaywrightSession', () => {
     });
     try {
       await s.page.goto(`${server.url}/index`);
-      // The blocked hop fails to resolve; the session then puts the page back (which can
-      // itself abort a goto that's still settling, hence either error).
+      // The blocked hop fails to resolve; the session puts the page back and lets callers wait for it.
       for (const path of ['/redirect-out', '/redirect-hop']) {
         await expect(s.page.goto(`${server.url}${path}`)).rejects.toThrow(
           /ERR_NAME_NOT_RESOLVED|ERR_ABORTED/,
         );
-        await s.page.waitForURL(`${server.url}/index`);
-        await s.page.waitForLoadState('load');
-        await s.page.waitForTimeout(300);
+        await s.waitForRestore();
+        expect(s.page.url()).toBe(`${server.url}/index`);
       }
       expect(await s.page.title()).toBe('Fixture home');
       expect(
@@ -92,6 +90,27 @@ describe('LocalPlaywrightSession', () => {
       await s.page.goto(`${server.url}/redirect-in`);
       expect(s.page.url()).toBe(`${server.url}/index`);
       expect(await s.page.title()).toBe('Fixture home');
+    } finally {
+      await s.close();
+    }
+  }, 30_000);
+
+  it('target=_blank links and window.open never crash the run or open anything (popups)', async () => {
+    const s = await LocalPlaywrightSession.start({
+      constraints: desktop,
+      allowlist: [server.host],
+      blockPaymentUrls: true,
+    });
+    try {
+      await s.page.goto(`${server.url}/popups`);
+      await s.page.getByRole('link', { name: 'Contact support' }).click();
+      await s.page.getByRole('link', { name: 'Same-site new tab' }).click();
+      await s.page.getByRole('button', { name: 'Open window' }).click();
+      await s.page.waitForTimeout(800);
+      expect(s.context.pages()).toEqual([s.page]);
+      expect(s.page.url()).toBe(`${server.url}/popups`);
+      const reasons = s.takeBlocked().map((b) => b.reason);
+      expect(reasons.filter((r) => r === 'popup').length).toBeGreaterThanOrEqual(3);
     } finally {
       await s.close();
     }

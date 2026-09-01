@@ -43,5 +43,7 @@ export interface BrowserSession {
   readonly blocked: readonly BlockedRequest[];
   /** Blocked requests since the last call, for reporting them to the agent. */
   takeBlocked(): BlockedRequest[];
+  /** Resolves once any in-progress "put the page back" after a refused redirect has finished. */
+  waitForRestore(): Promise<void>;
   close(): Promise<SessionArtifacts>;
 }

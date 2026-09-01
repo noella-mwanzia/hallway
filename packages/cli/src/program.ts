@@ -1,6 +1,9 @@
 import { Command, InvalidArgumentError } from 'commander';
 import { HALLWAY_VERSION } from '@hallway/shared';
 import { baselineCommand } from './commands/baseline';
+import { evalCommand } from './commands/eval';
+import { experimentCommand } from './commands/experiment';
+import { judgeCheckCommand } from './commands/judge-check';
 import { runCommand } from './commands/run';
 
 const int = (v: string) => {
@@ -83,6 +86,59 @@ export function buildProgram(): Command {
         process.stdout.write(`Wrote ${files.join(' and ')}\n`);
       },
     );
+
+  program
+    .command('eval')
+    .description(
+      'Score the cast against an answer key: K runs in buggy and clean mode, recall, precision, cost. Writes evals/<date>-<label>.md and .json.',
+    )
+    .requiredOption('--url <url>', 'start URL of the app under test')
+    .option('--goal <goal>', 'what the personas try to do', 'Sign up and create your first task')
+    .option('--personas <ids>', 'comma-separated persona ids (default: all built-in)')
+    .option('--repeats <n>', 'runs per persona and mode', int, 3)
+    .option('--label <label>', 'name for the eval file', 'eval')
+    .option('--key <bugs.json>', 'answer key', 'apps/demo-buggy/bugs.json')
+    .option('--evals <dir>', 'where eval files go', 'evals')
+    .option('--clean-url <url>', 'bug-free version of the app (demo-buggy: automatic)')
+    .option('--allow <domain>', 'extra allowed domain (repeatable)', collect)
+    .option('--max-steps <n>', 'step limit per persona run', int)
+    .option('--max-run-cost <usd>', 'dollar cap for each cast run', num)
+    .option(
+      '--persona-model <id>',
+      'model for the personas, e.g. claude-sonnet-5-5 (the judge keeps the default model)',
+    )
+    .action(async (o) => {
+      await evalCommand(o);
+    });
+
+  program
+    .command('experiment')
+    .description(
+      'Eval the baseline and each variant in experiments/ (HW-204), then write a comparison table.',
+    )
+    .requiredOption('--url <url>', 'start URL of the app under test')
+    .option('--goal <goal>', 'what the personas try to do', 'Sign up and create your first task')
+    .option('--variants <dir>', 'folder of variant .yaml files', 'experiments')
+    .option('--only <names>', 'comma-separated variant names to run')
+    .option('--personas <ids>', 'comma-separated persona ids (default: all built-in)')
+    .option('--repeats <n>', 'runs per persona and mode', int, 3)
+    .option('--label <label>', 'name prefix for the files', 'exp')
+    .option('--key <bugs.json>', 'answer key', 'apps/demo-buggy/bugs.json')
+    .option('--evals <dir>', 'where files go', 'evals')
+    .option('--max-steps <n>', 'step limit per persona run', int)
+    .action(async (o) => {
+      await experimentCommand(o);
+    });
+
+  program
+    .command('judge-check')
+    .description(
+      'Check the issue matcher against the hand-labelled pairs (HW-201). LLM judge with HALLWAY_LIVE=1, heuristic otherwise.',
+    )
+    .option('--key <bugs.json>', 'answer key', 'apps/demo-buggy/bugs.json')
+    .action(async (o: { key: string }) => {
+      await judgeCheckCommand(o);
+    });
 
   return program;
 }

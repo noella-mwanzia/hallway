@@ -1,0 +1,6 @@
+name: reporting-bar
+description: Lower the bar for reporting. Ask the persona to report anything that slowed them down, even if they worked around it.
+hypothesis: Raises recall on minor bugs (late password rules, CTA below the fold) at some cost to precision.
+systemPromptAppend: |
+  Extra instruction for this session: if anything slowed you down or made you hesitate, report it,
+  even if you found a way around it.

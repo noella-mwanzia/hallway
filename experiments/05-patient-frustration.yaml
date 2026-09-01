@@ -1,0 +1,6 @@
+name: patient-frustration
+description: Make every persona more patient (3 retries, 15 steps without progress).
+hypothesis: More goal success and more bugs found past the first blocker, at higher cost; may lower recall of "gave up" findings.
+frustration:
+  maxRetriesPerAction: 3
+  giveUpAfterStepsWithoutProgress: 15
