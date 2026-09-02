@@ -45,6 +45,7 @@ Commands the owner runs with their own API key (`HALLWAY_LIVE=1`). Each one says
 
 ## Accounts to create
 
+- **Cloudflare R2 for HW-302.** Create a bucket (e.g. `hallway-artifacts`) and an R2 API token with read/write on it, then set `ARTIFACT_STORE=r2`, `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`. Free tier is enough to start. Local files are used until then.
 - **Neon (Postgres) for HW-301.** Create a project, copy its connection string, then from the repo: `DATABASE_URL=<neon url> pnpm db:migrate && DATABASE_URL=<neon url> pnpm db:seed`. Expect "Migrated (postgres)" and "Seeded example run run-example-tasklet (postgres)". The free tier is enough. Everything runs on PGlite locally until then.
 
 ## Decided for you

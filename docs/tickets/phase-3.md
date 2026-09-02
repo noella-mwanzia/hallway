@@ -27,14 +27,20 @@ Unblocks Phase 4, so land it first.
 - Also fixed: `@hallway/config/vitest`'s type declaration is now self-contained, because optional peers had produced several Vite copies and broke typechecking.
 
 ### HW-302 · Artifact storage
-**Size:** S · **Depends on:** HW-106 · **Status:** todo
+**Size:** S · **Depends on:** HW-106 · **Status:** done
 
 **Scope**
 - `ArtifactStore` interface with `LocalFs` and `R2` implementations, plus signed URLs for reading
 - The agent writes screenshots, traces and video through the store
 
 **Acceptance**
-- [ ] The same run works with either store, chosen by env
+- [x] The same run works with either store, chosen by env
+
+**Notes**
+- New package `packages/storage`: `ArtifactStore` (`put`, `get`, `signedUrl`) with `LocalFsArtifactStore` (files under `.hallway/artifacts`; signed URLs point at the web app's `/api/artifacts/<key>` with an expiry and HMAC, checked by `verify`, timing-safe) and `R2ArtifactStore` (Cloudflare R2's S3 API, SigV4 via `aws4fetch`; presigned GET URLs). `artifactStoreFromEnv()`: `ARTIFACT_STORE=local` (default) or `r2` with `R2_*` variables. Keys are checked so they can't climb out of their root.
+- The agent writes through the store: `runPersonaToDir({ store })` sends screenshots straight to it (`StoreScreenshotSink`, keys `runs/<runId>/<personaId>/screenshots/…`) and uploads `trace.zip` and `video.webm` when the persona finishes; the keys are returned and passed to recorders. Without a store, everything stays in the run folder as before.
+- R2 without an account: tests run the R2 store against a small S3-compatible server on localhost, which checks requests are SigV4-signed; the presigned URL really fetches the object.
+- Tests: `packages/storage/test/storage.test.ts` (3: local round trip + signed URL verification incl. expiry and wrong key; R2 round trip + presigned URL; config errors and key-escape attempts) and `packages/agent/test/run-store.test.ts` (the same scripted run with each store: screenshot, issue screenshot, trace and video readable from the store under the expected keys).
 
 ### HW-303 · Persist agent output
 **Size:** M · **Depends on:** HW-301, HW-302 · **Status:** todo
