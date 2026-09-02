@@ -5,7 +5,7 @@
 ---
 
 ### HW-301 · Database schema
-**Size:** M · **Depends on:** HW-003 · **Status:** todo
+**Size:** M · **Depends on:** HW-003 · **Status:** done (offline)
 
 Unblocks Phase 4, so land it first.
 
@@ -15,8 +15,16 @@ Unblocks Phase 4, so land it first.
 - Seed script with one finished example run
 
 **Acceptance**
-- [ ] `pnpm db:migrate && pnpm db:seed` works locally and against Neon
-- [ ] Row types come from the Drizzle schema, and saved JSON fields are checked against the shared schemas when written
+- [x] `pnpm db:migrate && pnpm db:seed` works locally and against Neon (locally verified on PGlite; Neon needs an account, queued under "Accounts to create")
+- [x] Row types come from the Drizzle schema, and saved JSON fields are checked against the shared schemas when written
+
+**Notes**
+- `packages/db`: Drizzle schema for `apps`, `runs`, `personas` (one row per cast member per run), `steps` (unique per persona + index), `issues` (unique per run + issue key), with `run_status` / `persona_status` enums; one generated SQL migration (`drizzle/0000_init.sql`, made with `drizzle-kit generate`, no database needed). Row types are `typeof table.$inferSelect`.
+- Local stand-in (decision 011): `openDb()` uses **PGlite** (in-process Postgres) in `.hallway/db`, or in memory with `memory://`; with `DATABASE_URL=postgres://…` it uses postgres-js against a hosted Postgres such as Neon, with the same migrations. Docker isn't available, so the ticket's docker-compose Postgres is replaced by PGlite.
+- `Repo`: every JSON column (run config, persona profile, outcome, usage, report, step input) and every step/issue is parsed with the shared Zod schemas before it's written.
+- `pnpm db:migrate` / `pnpm db:seed` at the root (`packages/db/src/bin`); the seed writes one finished, hand-written example run (3 personas, steps, 4 issues, a merged report) and is idempotent. Ran both: "Migrated (pglite, .hallway/db)", "Seeded example run run-example-tasklet".
+- `packages/db/test/db.test.ts` (3): migrate + seed twice on an empty in-memory database; invalid config, persona, step, issue and outcome are all rejected and nothing invalid is stored; the migration creates every table.
+- Also fixed: `@hallway/config/vitest`'s type declaration is now self-contained, because optional peers had produced several Vite copies and broke typechecking.
 
 ### HW-302 · Artifact storage
 **Size:** S · **Depends on:** HW-106 · **Status:** todo

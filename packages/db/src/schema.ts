@@ -1,0 +1,134 @@
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  doublePrecision,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
+import type { Persona, PersonaOutcome, Report, RunConfig, Usage } from '@hallway/shared';
+
+export const runStatus = pgEnum('run_status', [
+  'queued',
+  'running',
+  'synthesizing',
+  'succeeded',
+  'failed',
+  'cancelled',
+]);
+export const personaStatus = pgEnum('persona_status', ['queued', 'running', 'done', 'failed']);
+
+/** A target app: where runs go and which domains personas may visit. */
+export const apps = pgTable('apps', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  name: text('name').notNull(),
+  baseUrl: text('base_url').notNull(),
+  allowlist: jsonb('allowlist').$type<string[]>().notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const runs = pgTable(
+  'runs',
+  {
+    id: text('id').primaryKey(),
+    appId: uuid('app_id').references(() => apps.id, { onDelete: 'set null' }),
+    url: text('url').notNull(),
+    goal: text('goal').notNull(),
+    status: runStatus('status').notNull().default('queued'),
+    config: jsonb('config_json').$type<RunConfig>().notNull(),
+    report: jsonb('report_json').$type<Report>(),
+    error: text('error'),
+    costUsd: doublePrecision('cost_usd').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    startedAt: timestamp('started_at', { withTimezone: true }),
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
+  },
+  (t) => [index('runs_created_idx').on(t.createdAt)],
+);
+
+/** One cast member in one run. */
+export const personas = pgTable(
+  'personas',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    runId: text('run_id')
+      .notNull()
+      .references(() => runs.id, { onDelete: 'cascade' }),
+    personaKey: text('persona_key').notNull(),
+    name: text('name').notNull(),
+    profile: jsonb('profile_json').$type<Persona>().notNull(),
+    status: personaStatus('status').notNull().default('queued'),
+    outcome: jsonb('outcome_json').$type<PersonaOutcome>(),
+    usage: jsonb('usage_json').$type<Usage>(),
+    costUsd: doublePrecision('cost_usd').notNull().default(0),
+    traceKey: text('trace_key'),
+    videoKey: text('video_key'),
+    error: text('error'),
+    startedAt: timestamp('started_at', { withTimezone: true }),
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
+  },
+  (t) => [uniqueIndex('personas_run_key_idx').on(t.runId, t.personaKey)],
+);
+
+export const steps = pgTable(
+  'steps',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    personaId: uuid('persona_id')
+      .notNull()
+      .references(() => personas.id, { onDelete: 'cascade' }),
+    idx: integer('idx').notNull(),
+    tool: text('tool').notNull(),
+    input: jsonb('input_json').$type<Record<string, unknown>>().notNull(),
+    resultSummary: text('result_summary').notNull(),
+    isError: boolean('is_error').notNull().default(false),
+    url: text('url'),
+    thought: text('thought'),
+    screenshotKey: text('screenshot_key'),
+    at: timestamp('at', { withTimezone: true }).notNull(),
+    durationMs: integer('duration_ms'),
+  },
+  (t) => [uniqueIndex('steps_persona_idx_idx').on(t.personaId, t.idx)],
+);
+
+export const issues = pgTable(
+  'issues',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    /** The issue's id within its run, e.g. `careful-first-timer-2`. */
+    issueKey: text('issue_key').notNull(),
+    personaId: uuid('persona_id')
+      .notNull()
+      .references(() => personas.id, { onDelete: 'cascade' }),
+    runId: text('run_id')
+      .notNull()
+      .references(() => runs.id, { onDelete: 'cascade' }),
+    stepIdx: integer('step_idx').notNull(),
+    severity: text('severity').notNull(),
+    category: text('category').notNull(),
+    title: text('title').notNull(),
+    detail: text('detail').notNull(),
+    ref: text('ref'),
+    url: text('url'),
+    screenshotKey: text('screenshot_key'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    uniqueIndex('issues_run_key_idx').on(t.runId, t.issueKey),
+    index('issues_run_idx').on(t.runId),
+  ],
+);
+
+export type AppRow = typeof apps.$inferSelect;
+export type RunRow = typeof runs.$inferSelect;
+export type PersonaRow = typeof personas.$inferSelect;
+export type StepRow = typeof steps.$inferSelect;
+export type IssueRow = typeof issues.$inferSelect;
