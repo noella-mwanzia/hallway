@@ -16,9 +16,9 @@
     "format:check": "prettier --check .",
     "e2e": "turbo run e2e",
     "prepare": "husky",
-    "hallway": "node --conditions=source --import tsx packages/cli/src/bin.ts",
-    "db:migrate": "node --conditions=source --import tsx packages/db/src/bin/migrate.ts",
-    "db:seed": "node --conditions=source --import tsx packages/db/src/bin/seed.ts"
+    "hallway": "node --conditions=@hallway/source --import tsx packages/cli/src/bin.ts",
+    "db:migrate": "node --conditions=@hallway/source --import tsx packages/db/src/bin/migrate.ts",
+    "db:seed": "node --conditions=@hallway/source --import tsx packages/db/src/bin/seed.ts"
   },
   "devDependencies": {
     "@hallway/config": "workspace:*",

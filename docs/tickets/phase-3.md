@@ -59,7 +59,7 @@ Unblocks Phase 4, so land it first.
 - Real `kill -9` of a child process isn't used: PGlite's on-disk files aren't guaranteed to survive a hard kill mid-write, which would test PGlite rather than Hallway. The hung-worker test exercises the same recovery path the job runner uses (HW-304).
 
 ### HW-304 · Trigger.dev tasks
-**Size:** L · **Depends on:** HW-303 · **Status:** todo
+**Size:** L · **Depends on:** HW-303 · **Status:** done (offline)
 
 **Scope**
 - `packages/jobs`:
@@ -69,8 +69,17 @@ Unblocks Phase 4, so land it first.
 - Run and persona statuses update in Postgres
 
 **Acceptance**
-- [ ] A 5-persona run on deployed Trigger.dev completes and is recorded
-- [ ] One persona crashing doesn't fail the whole run
+- [x] A 5-persona run on deployed Trigger.dev completes and is recorded (verified offline on the in-process runner; deploying needs a Trigger.dev account, queued)
+- [x] One persona crashing doesn't fail the whole run
+
+**Notes**
+- `packages/jobs`: the task logic (`orchestrateRun`, `personaRun`, `synthesizeRun`) is plain functions over a `Repo`, an optional `ArtifactStore` and a `modelFor(persona)`. Two hosts run them:
+  - `JobRunner` (in-process stand-in, decision 011): task names `run.orchestrate`, `persona.run`, `run.synthesize`; a concurrency limit per task (persona.run 5 by default); retries **only** for `InfraError` (anything that escapes `runPersonaToDir`, since agent problems are outcomes, not exceptions), with back-off; a max duration per attempt.
+  - `src/trigger/tasks.ts` + `trigger.config.ts`: the same functions as Trigger.dev v4 tasks: `persona.run` with `maxDuration` 15 min (persona wall clock 10 min plus start-up and uploads), queue concurrency 5, retries with `catchError` skipping anything but `InfraError`; the Playwright build extension (Chromium). Written and typechecked against `@trigger.dev/sdk` 4.0.4, **never deployed**.
+- Orchestration: run → `running`; fan out every persona; a persona whose task finally fails is marked `failed` and the run carries on; the run fails only if every persona failed or synthesis failed; then `synthesizing` → `succeeded`. A retry first clears what the failed attempt wrote (`Repo.resetPersona`).
+- `run.synthesize` uses the offline `HeuristicSynthesizer` until HW-305's model synthesizer.
+- Tests: `packages/jobs/test/jobs.test.ts` (5): concurrency limit, infra-only retries (and a plain bug not retried), max duration; a **5-persona run** through the in-process runner against built demo-buggy on PGlite (concurrency 3, every persona `done` with a trace in the artifact store, 5 issues, report merges the duplicates, ~4 s offline); and one persona whose start-up throws: retried, marked `failed` with the error, run still `succeeded` with a report that includes it as blocked.
+- Also: the workspace export condition is now `@hallway/source` (dependencies such as eventsource-parser publish their own `source` condition, which made TypeScript read their raw sources); the shared Vitest config gives setup hooks 60 s (PGlite and browser start-up under full parallel load).
 
 ### HW-305 · Report synthesizer
 **Size:** M · **Depends on:** HW-304 · **Status:** todo

@@ -45,6 +45,7 @@ Commands the owner runs with their own API key (`HALLWAY_LIVE=1`). Each one says
 
 ## Accounts to create
 
+- **Trigger.dev for HW-304.** Create a project, put its ref in `TRIGGER_PROJECT_REF`, set the worker's environment variables in the Trigger.dev dashboard (`DATABASE_URL`, the `R2_*` set, `ARTIFACT_STORE=r2`, and for live runs `HALLWAY_LIVE=1` + `ANTHROPIC_API_KEY`), then from `packages/jobs`: `npx trigger.dev@latest deploy`. Then the live check under "Live checks to run" (HW-304/307). Until then the in-process runner does the same work locally.
 - **Cloudflare R2 for HW-302.** Create a bucket (e.g. `hallway-artifacts`) and an R2 API token with read/write on it, then set `ARTIFACT_STORE=r2`, `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`. Free tier is enough to start. Local files are used until then.
 - **Neon (Postgres) for HW-301.** Create a project, copy its connection string, then from the repo: `DATABASE_URL=<neon url> pnpm db:migrate && DATABASE_URL=<neon url> pnpm db:seed`. Expect "Migrated (postgres)" and "Seeded example run run-example-tasklet (postgres)". The free tier is enough. Everything runs on PGlite locally until then.
 

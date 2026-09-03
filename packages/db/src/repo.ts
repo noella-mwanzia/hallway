@@ -186,6 +186,56 @@ export class Repo {
       .where(eq(personas.id, personaId));
   }
 
+  /** Before a retry: drop what a failed attempt wrote so the new attempt starts clean. */
+  async resetPersona(personaId: string) {
+    await this.db.delete(issues).where(eq(issues.personaId, personaId));
+    await this.db.delete(steps).where(eq(steps.personaId, personaId));
+    await this.db
+      .update(personas)
+      .set({
+        status: 'queued',
+        outcome: null,
+        usage: null,
+        costUsd: 0,
+        error: null,
+        startedAt: null,
+        finishedAt: null,
+      })
+      .where(eq(personas.id, personaId));
+  }
+
+  /** Issues of a run as shared `Issue` objects (for the synthesizer and the eval). */
+  async runIssues(runId: string): Promise<Issue[]> {
+    const rows = await this.db
+      .select({ i: issues, personaKey: personas.personaKey })
+      .from(issues)
+      .innerJoin(personas, eq(issues.personaId, personas.id))
+      .where(eq(issues.runId, runId))
+      .orderBy(asc(issues.createdAt), asc(issues.issueKey));
+    return rows.map(({ i, personaKey }) =>
+      Issue.parse({
+        id: i.issueKey,
+        personaId: personaKey,
+        stepIdx: i.stepIdx,
+        severity: i.severity,
+        category: i.category,
+        title: i.title,
+        detail: i.detail,
+        ...(i.ref ? { ref: i.ref } : {}),
+        ...(i.url ? { url: i.url } : {}),
+        ...(i.screenshotKey ? { screenshotKey: i.screenshotKey } : {}),
+      }),
+    );
+  }
+
+  async stepCount(personaId: string): Promise<number> {
+    const [row] = await this.db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(steps)
+      .where(eq(steps.personaId, personaId));
+    return row?.n ?? 0;
+  }
+
   async addRunCost(runId: string) {
     await this.db.execute(
       sql`update runs set cost_usd = (select coalesce(sum(cost_usd), 0) from personas where run_id = ${runId}) where id = ${runId}`,
