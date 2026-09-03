@@ -81,8 +81,18 @@ export class Repo {
       .where(eq(personas.id, personaId));
   }
 
+  /** Only a running persona may write: a killed worker that comes back can't add to its record. */
+  private async isRunning(personaId: string): Promise<boolean> {
+    const [row] = await this.db
+      .select({ status: personas.status })
+      .from(personas)
+      .where(eq(personas.id, personaId));
+    return row?.status === 'running';
+  }
+
   async insertStep(personaId: string, step: Step) {
     const s = Step.parse(step);
+    if (!(await this.isRunning(personaId))) return false;
     await this.db
       .insert(steps)
       .values({
@@ -103,6 +113,7 @@ export class Repo {
 
   async insertIssue(runId: string, personaId: string, issue: Issue) {
     const i = Issue.parse(issue);
+    if (!(await this.isRunning(personaId))) return false;
     await this.db
       .insert(issues)
       .values({
@@ -137,7 +148,29 @@ export class Repo {
         videoKey: result.videoKey ?? null,
         finishedAt: new Date(),
       })
-      .where(eq(personas.id, personaId));
+      // Compare-and-set: a persona already marked failed (killed) stays failed.
+      .where(and(eq(personas.id, personaId), eq(personas.status, 'running')));
+  }
+
+  /**
+   * Personas left `running` when their worker died (crash, kill, timeout): mark them failed,
+   * keeping the steps and issues they wrote. Returns how many were marked.
+   */
+  async markInterrupted(
+    runId: string,
+    reason = 'Interrupted: the worker stopped before this persona finished.',
+  ): Promise<number> {
+    const rows = await this.db
+      .update(personas)
+      .set({
+        status: 'failed',
+        error: reason,
+        outcome: PersonaOutcome.parse({ status: 'blocked', blockedBy: 'error', reason }),
+        finishedAt: new Date(),
+      })
+      .where(and(eq(personas.runId, runId), eq(personas.status, 'running')))
+      .returning({ id: personas.id });
+    return rows.length;
   }
 
   /** A persona that crashed or was killed: keeps the steps it wrote and says why. */

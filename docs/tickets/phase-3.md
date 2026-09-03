@@ -43,14 +43,20 @@ Unblocks Phase 4, so land it first.
 - Tests: `packages/storage/test/storage.test.ts` (3: local round trip + signed URL verification incl. expiry and wrong key; R2 round trip + presigned URL; config errors and key-escape attempts) and `packages/agent/test/run-store.test.ts` (the same scripted run with each store: screenshot, issue screenshot, trace and video readable from the store under the expected keys).
 
 ### HW-303 · Persist agent output
-**Size:** M · **Depends on:** HW-301, HW-302 · **Status:** todo
+**Size:** M · **Depends on:** HW-301, HW-302 · **Status:** done
 
 **Scope**
 - `RunRecorder` interface. The JSONL recorder (Phase 1) and the Postgres recorder both implement it.
 - Steps are written as they happen, not at the end, so the UI can follow along live
 
 **Acceptance**
-- [ ] Killing a persona mid-run leaves a consistent partial record with status `failed`
+- [x] Killing a persona mid-run leaves a consistent partial record with status `failed`
+
+**Notes**
+- `RunRecorder` (agent) is implemented by the JSONL recorder (Phase 1) and the new `PostgresRunRecorder` (`packages/db/src/recorder.ts`): the persona row goes `running` at start, each step and issue is inserted the moment it's recorded, and the outcome, usage, cost and artifact keys land at the end. `runPersonaToDir({ recorders })` feeds any number of recorders as the run happens.
+- Killed workers: `Repo.markInterrupted(runId)` marks personas still `running` as `failed` (outcome `blocked: error`, with the reason), keeping what they wrote. Writes are guarded: `finishPersona` is compare-and-set on `running`, and step/issue inserts are refused for a persona that isn't running, so a worker declared dead that comes back can't overwrite or extend its record.
+- `packages/db/test/recorder.test.ts` (2), against built demo-buggy: (1) the database already holds step N when the observer for step N runs (1, 2, 3…), then the outcome and the issue with its step index; (2) a persona whose worker hangs mid-run is declared dead: status `failed`, run `failed`, steps contiguous from 0, every issue points at an existing step; when the stale worker resumes and finishes, the record stays `failed` and no steps are added.
+- Real `kill -9` of a child process isn't used: PGlite's on-disk files aren't guaranteed to survive a hard kill mid-write, which would test PGlite rather than Hallway. The hung-worker test exercises the same recovery path the job runner uses (HW-304).
 
 ### HW-304 · Trigger.dev tasks
 **Size:** L · **Depends on:** HW-303 · **Status:** todo
