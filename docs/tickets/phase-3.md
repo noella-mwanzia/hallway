@@ -82,7 +82,7 @@ Unblocks Phase 4, so land it first.
 - Also: the workspace export condition is now `@hallway/source` (dependencies such as eventsource-parser publish their own `source` condition, which made TypeScript read their raw sources); the shared Vitest config gives setup hooks 60 s (PGlite and browser start-up under full parallel load).
 
 ### HW-305 · Report synthesizer
-**Size:** M · **Depends on:** HW-304 · **Status:** todo
+**Size:** M · **Depends on:** HW-304 · **Status:** done (offline)
 
 **Scope**
 - One model call with structured output (`Report` schema):
@@ -92,8 +92,16 @@ Unblocks Phase 4, so land it first.
 - Every merged issue keeps links to its source issues and steps
 
 **Acceptance**
-- [ ] On demo-buggy, the same bug found by 3 personas shows up once, with 3 pieces of evidence
-- [ ] The eval (HW-202) scores the synthesized report too, not just the raw issues
+- [x] On demo-buggy, the same bug found by 3 personas shows up once, with 3 pieces of evidence (verified offline; the live merge check is the owner's, queued)
+- [x] The eval (HW-202) scores the synthesized report too, not just the raw issues
+
+**Notes**
+- `packages/agent/src/synthesize`: `Synthesizer` interface with two implementations.
+  - `ModelSynthesizer`: one structured-output call (default model, effort medium) that returns a summary and groups of issue ids with a title, detail, category and severity. The code does the bookkeeping: evidence links come straight from the ids (persona, issue, step), each issue must land in exactly one group (anything left out is added on its own), scores are computed (severity weight × personas), persona outcomes come from the data, and the result is parsed with the shared `Report` schema. Unknown ids, an issue in two groups, wrong shape or non-JSON output fall back to the heuristic synthesizer and say why.
+  - `HeuristicSynthesizer` (offline): merges issues on the same page whose titles share most of their words.
+- Used by `run.synthesize` (heuristic in the in-process runner, the model in the Trigger.dev worker) and by `hallway eval` (model live, heuristic offline).
+- The eval now synthesizes each buggy cast run and scores the merged report with the same matcher: report recall, report precision, raw → merged issue counts and duplicates left unmerged; the eval report has a "Synthesized report" section.
+- Tests: `packages/agent/test/synthesize.test.ts` (6): three personas' reports of the sign-up bug become one merged issue with three evidence links (score 24, personas sorted, outcomes from the data, structured-output request sent); omitted issues kept; three fallbacks; heuristic merge and ranking. `packages/eval/test/run-eval.test.ts` checks the report metrics end to end (2 raw reports → 1 merged, recall 0.1, precision 1, no duplicates left).
 
 ### HW-306 · CLI targets the cloud
 **Size:** S · **Depends on:** HW-304 · **Status:** todo

@@ -1,3 +1,6 @@
+import { z } from 'zod';
+import { IssueCategory, Severity as SeveritySchema } from '@hallway/shared';
+import type { ModelClient } from '../model';
 import {
   Report,
   SEVERITY_WEIGHT,
@@ -119,6 +122,152 @@ export class HeuristicSynthesizer implements Synthesizer {
     const summary = `${ok} of ${input.personas.length} personas reached the goal ("${input.goal}"). ${merged.length} distinct issue${merged.length === 1 ? '' : 's'} from ${input.issues.length} report${input.issues.length === 1 ? '' : 's'}${top ? `; the most serious: ${top.title} (${top.severity}, hit by ${top.personas.length}).` : '.'}`;
     return Report.parse({
       summary,
+      issues: merged,
+      personaOutcomes: input.personas.map((p) => ({
+        personaId: p.personaId,
+        name: p.name,
+        outcome: p.outcome,
+        issueCount: input.issues.filter((i) => i.personaId === p.personaId).length,
+        steps: p.steps,
+        costUsd: p.costUsd,
+      })),
+    });
+  }
+}
+
+// ---------------------------------------------------------------- model synthesizer (HW-305)
+
+export const SYNTH_SYSTEM = `You merge usability-test findings into one report. Several personas used the same web app and each reported issues. Group reports that describe the same underlying problem (same place, same symptom), even when worded differently. Don't merge different problems that happen to be on the same page.
+
+For each group give a clear title, a detail that combines what the personas saw, the most fitting category and the highest justified severity. Then write a one-paragraph summary for the product team: did the personas reach the goal, and what matters most. Answer with JSON only.`;
+
+const ModelSynthesis = z.strictObject({
+  summary: z.string().min(1).max(3000),
+  groups: z
+    .array(
+      z.strictObject({
+        issue_ids: z.array(z.string().min(1)).min(1),
+        title: z.string().min(3).max(200),
+        detail: z.string().min(1).max(4000),
+        category: IssueCategory,
+        severity: SeveritySchema,
+      }),
+    )
+    .min(0),
+});
+
+/**
+ * One structured-output call (Opus in live runs, FakeModel offline). The model decides grouping,
+ * wording and the summary; the code keeps the bookkeeping honest: every evidence link comes from
+ * the issue ids, every issue lands in exactly one group, scores are computed, and persona outcomes
+ * come from the data. Invalid output falls back to the heuristic synthesizer.
+ */
+export class ModelSynthesizer implements Synthesizer {
+  readonly kind = 'model' as const;
+  lastFallbackReason: string | undefined;
+
+  constructor(
+    private readonly model: ModelClient,
+    private readonly modelId = 'claude-opus-5-5',
+  ) {}
+
+  async synthesize(input: SynthesisInput): Promise<Report> {
+    this.lastFallbackReason = undefined;
+    const fallback = async (why: string) => {
+      this.lastFallbackReason = why;
+      return new HeuristicSynthesizer().synthesize(input);
+    };
+    if (input.issues.length === 0) return new HeuristicSynthesizer().synthesize(input);
+    const res = await this.model.create({
+      model: this.modelId,
+      system: SYNTH_SYSTEM,
+      messages: [
+        {
+          role: 'user',
+          content: `Goal: ${input.goal}\n\nPersona outcomes:\n${JSON.stringify(
+            input.personas.map((p) => ({
+              persona: p.personaId,
+              outcome: p.outcome.status,
+              reason: p.outcome.reason,
+            })),
+            null,
+            2,
+          )}\n\nReported issues:\n${JSON.stringify(
+            input.issues.map((i) => ({
+              id: i.id,
+              persona: i.personaId,
+              severity: i.severity,
+              category: i.category,
+              title: i.title,
+              detail: i.detail,
+              page: pathOf(i.url),
+            })),
+            null,
+            2,
+          )}`,
+        },
+      ],
+      max_tokens: 8000,
+      effort: 'medium',
+      outputSchema: z.toJSONSchema(ModelSynthesis, { target: 'draft-7' }) as Record<
+        string,
+        unknown
+      >,
+    });
+    const text = res.content.map((b) => (b.type === 'text' ? b.text : '')).join('');
+    let parsed;
+    try {
+      parsed = ModelSynthesis.safeParse(JSON.parse(text));
+    } catch {
+      return fallback('not JSON');
+    }
+    if (!parsed.success) return fallback('wrong shape');
+    const byId = new Map(input.issues.map((i) => [i.id, i]));
+    const seen = new Set<string>();
+    for (const g of parsed.data.groups) {
+      for (const id of g.issue_ids) {
+        if (!byId.has(id)) return fallback(`unknown issue id ${id}`);
+        if (seen.has(id)) return fallback(`issue ${id} in two groups`);
+        seen.add(id);
+      }
+    }
+    const groups = [...parsed.data.groups];
+    // Anything the model left out still appears, on its own.
+    for (const i of input.issues)
+      if (!seen.has(i.id))
+        groups.push({
+          issue_ids: [i.id],
+          title: i.title,
+          detail: i.detail,
+          category: i.category,
+          severity: i.severity,
+        });
+    const merged = groups.map((g) => {
+      const members = g.issue_ids.map((id) => byId.get(id)!);
+      const personas = [...new Set(members.map((m) => m.personaId))].sort();
+      return {
+        id: '',
+        severity: g.severity,
+        category: g.category,
+        title: g.title,
+        detail: g.detail,
+        personas,
+        evidence: members.map((m) => ({
+          personaId: m.personaId,
+          issueId: m.id,
+          stepIdx: m.stepIdx,
+        })),
+        score: rankScore(g.severity, personas.length),
+      };
+    });
+    merged.sort(
+      (a, b) =>
+        b.score - a.score ||
+        SEVERITY_ORDER.indexOf(a.severity) - SEVERITY_ORDER.indexOf(b.severity),
+    );
+    merged.forEach((m, i) => (m.id = `m${i + 1}`));
+    return Report.parse({
+      summary: parsed.data.summary,
       issues: merged,
       personaOutcomes: input.personas.map((p) => ({
         personaId: p.personaId,

@@ -42,6 +42,8 @@ Commands the owner runs with their own API key (`HALLWAY_LIVE=1`). Each one says
    HALLWAY_LIVE=1 ANTHROPIC_API_KEY=<your key> pnpm hallway eval --url http://127.0.0.1:4200/ --key apps/parcel-tracker/bugs.json --clean-url "http://127.0.0.1:4200/?clean=1" --goal "Track parcel PX1234567 and move the delivery to another day" --label parcel-live-1
    ```
    36 persona runs (≈ $11–$36); the report puts its recall next to demo-buggy's. Optional: the same against a local Tally or Folio build with a hand-written key (DECISIONS.md 016).
+8. **HW-305: the model synthesizer merges duplicates.** Item 4's eval already runs it live (the eval report's "Synthesized report" section: the sign-up bug found by several personas should be one merged issue with several pieces of evidence, and "duplicates left" should be 0). No extra spend.
+9. **HW-304 / HW-307: 5- and 10-persona runs on deployed Trigger.dev** (after the Trigger.dev, Neon and R2 accounts below). The command arrives with HW-306 (`hallway run --remote`) and HW-307; see those entries.
 
 ## Accounts to create
 

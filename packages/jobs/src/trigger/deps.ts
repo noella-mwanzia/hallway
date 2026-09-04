@@ -1,4 +1,4 @@
-import { createModelClient } from '@hallway/agent';
+import { createModelClient, ModelSynthesizer } from '@hallway/agent';
 import { openDb, Repo } from '@hallway/db';
 import { artifactStoreFromEnv } from '@hallway/storage';
 import type { JobDeps } from '../tasks';
@@ -17,6 +17,7 @@ export function workerDeps(): Promise<JobDeps> {
       store: artifactStoreFromEnv(),
       rootDir: '/tmp/hallway-runs',
       modelFor: () => createModelClient(),
+      synthesizer: new ModelSynthesizer(createModelClient()),
     };
   })();
   return deps;

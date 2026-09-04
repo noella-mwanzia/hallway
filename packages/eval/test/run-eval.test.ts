@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   FakeModel,
+  HeuristicSynthesizer,
   latestSnapshot,
   loadPersona,
   refFor,
@@ -117,6 +118,7 @@ describe('runEval end to end (offline, scripted)', () => {
       modelFor: (p) => new FakeModel(reporter(p)),
       judge: new HeuristicJudge(),
       rootDir: root,
+      synthesizer: new HeuristicSynthesizer(),
     });
     expect(runs.map((r) => `${r.personaId}/${r.mode}/${r.outcome.status}`)).toEqual([
       'impatient-mobile/buggy/gave_up',
@@ -139,6 +141,15 @@ describe('runEval end to end (offline, scripted)', () => {
       foundBy: ['careful-first-timer', 'impatient-mobile'],
     });
     expect(metrics.goalSuccessClean).toBe(1);
+    // The synthesized report is scored too: 2 raw reports of the same bug → 1 merged issue.
+    expect(metrics.report).toEqual({
+      synthesizer: 'heuristic',
+      recall: 0.1,
+      precision: 1,
+      rawIssuesPerRepeat: 2,
+      mergedIssuesPerRepeat: 1,
+      duplicatesLeft: 0,
+    });
 
     // Report files, with comparison against the previous eval of the same app.
     const evals = await mkdtemp(join(tmpdir(), 'hallway-evals-'));
@@ -159,6 +170,7 @@ describe('runEval end to end (offline, scripted)', () => {
     expect(md).toContain('Sign up button does nothing → double-click-signup');
     expect(md).toContain('Workspace concept not explained → false positive (clean mode)');
     expect(md).toContain('| double-click-signup | ');
+    expect(md).toContain('## Synthesized report (heuristic)');
     expect(findPreviousEval(evals, 'demo-buggy')?.file).toBe('2026-11-26-b.json');
     expect(existsSync(first.json)).toBe(true);
   }, 180_000);

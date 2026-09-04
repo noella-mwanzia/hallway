@@ -1,5 +1,7 @@
 import {
   createModelClient,
+  HeuristicSynthesizer,
+  ModelSynthesizer,
   DEFAULT_RUNS_DIR,
   explorerScript,
   FakeModel,
@@ -84,6 +86,7 @@ export async function evalCommand(
     repeats: opts.repeats,
     key,
     modelFor,
+    synthesizer: offline ? new HeuristicSynthesizer() : new ModelSynthesizer(createModelClient()),
     ...(opts.personaModel ? { runOptions: { modelId: opts.personaModel } } : {}),
     judge,
     rootDir: opts.out ?? DEFAULT_RUNS_DIR,
