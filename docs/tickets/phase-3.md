@@ -118,10 +118,15 @@ Unblocks Phase 4, so land it first.
 - `packages/cli/test/remote.test.ts` (2): cast resolution; a two-persona remote run against built demo-buggy on in-memory PGlite ends `succeeded`, prints every step written to the database exactly once (36 of 36) with the persona prefix, plus the summary and report.
 
 ### HW-307 · Phase 3 load check
-**Size:** S · **Depends on:** HW-305 · **Status:** todo
+**Size:** S · **Depends on:** HW-305 · **Status:** done (offline)
 
 **Scope**
 - Time and cost a 5-persona and a 10-persona run. Note the bottlenecks.
 
 **Acceptance**
-- [ ] The gate numbers are met and recorded in `evals/`
+- [ ] The gate numbers are met and recorded in `evals/` (**owner's live run**, queued as live check 9; offline timing recorded)
+
+**Notes**
+- Owner-only. Offline timing of the same path (remote run, in-process runner, real browsers, explorer stand-in) is in `evals/2026-09-08-load-offline.md`: 5 personas in 9 s, 10 in 34 s, both `succeeded` with a report.
+- Bottlenecks noted there: the slowest persona (slow 3G) sets the run time; concurrency 5 makes a 10-persona cast run in two waves; browser start-up and database writes are not bottlenecks at this scale. Live, model turns dominate.
+- The file has a template for the live numbers.
