@@ -43,7 +43,13 @@ Commands the owner runs with their own API key (`HALLWAY_LIVE=1`). Each one says
    ```
    36 persona runs (≈ $11–$36); the report puts its recall next to demo-buggy's. Optional: the same against a local Tally or Folio build with a hand-written key (DECISIONS.md 016).
 8. **HW-305: the model synthesizer merges duplicates.** Item 4's eval already runs it live (the eval report's "Synthesized report" section: the sign-up bug found by several personas should be one merged issue with several pieces of evidence, and "duplicates left" should be 0). No extra spend.
-9. **HW-304 / HW-307: 5- and 10-persona runs on deployed Trigger.dev** (after the Trigger.dev, Neon and R2 accounts below). The command arrives with HW-306 (`hallway run --remote`) and HW-307; see those entries.
+9. **HW-304 / HW-306 / HW-307: 5- and 10-persona runs on deployed Trigger.dev** (after the Trigger.dev, Neon and R2 accounts below, with the task deployed). With demo-buggy reachable from the worker (deploy it, e.g. `next start` on a host you control, and use that URL):
+   ```bash
+   HALLWAY_LIVE=1 ANTHROPIC_API_KEY=<key> JOB_RUNNER=trigger TRIGGER_SECRET_KEY=<key> DATABASE_URL=<neon url> \
+     pnpm hallway run --remote --cast impatient-mobile,keyboard-only,careful-first-timer,non-native-speaker,power-user --url <demo url> --goal "Sign up and create your first task"
+   # then the same with --cast default plus 4 more ids (10 personas) for HW-307
+   ```
+   Gate: the 5-persona run finishes in under 10 minutes, steps and issues are in Neon, artifacts in R2, and the report merges duplicates. Record time and cost per run in `evals/<date>-load.md` (template in HW-307's notes). Roughly $2–$5 for 5 personas, $4–$10 for 10.
 
 ## Accounts to create
 

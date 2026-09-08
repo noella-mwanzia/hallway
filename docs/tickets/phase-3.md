@@ -104,13 +104,18 @@ Unblocks Phase 4, so land it first.
 - Tests: `packages/agent/test/synthesize.test.ts` (6): three personas' reports of the sign-up bug become one merged issue with three evidence links (score 24, personas sorted, outcomes from the data, structured-output request sent); omitted issues kept; three fallbacks; heuristic merge and ranking. `packages/eval/test/run-eval.test.ts` checks the report metrics end to end (2 raw reports → 1 merged, recall 0.1, precision 1, no duplicates left).
 
 ### HW-306 · CLI targets the cloud
-**Size:** S · **Depends on:** HW-304 · **Status:** todo
+**Size:** S · **Depends on:** HW-304 · **Status:** done (offline)
 
 **Scope**
 - `hallway run --cast default --remote` starts an orchestrated run and follows its progress
 
 **Acceptance**
-- [ ] Same terminal experience as a local run
+- [x] Same terminal experience as a local run (verified offline with the in-process job runner; against deployed Trigger.dev it's the owner's check)
+
+**Notes**
+- `hallway run --cast default --remote --url <u> --goal <g>` (or `--cast a,b`): creates the run and its cast in the database (`DATABASE_URL`, else local PGlite), starts `run.orchestrate` on the job host, and **follows it from the database**: each persona's steps print as they are written, using the same step and issue lines as a local run, prefixed with the persona; then the run status, each persona's outcome, the synthesized report's summary and top issues, and the cost.
+- Job host: the in-process runner by default; `JOB_RUNNER=trigger` triggers the deployed `run.orchestrate` task through `@trigger.dev/sdk` instead (needs `TRIGGER_SECRET_KEY`; written, never run here).
+- `packages/cli/test/remote.test.ts` (2): cast resolution; a two-persona remote run against built demo-buggy on in-memory PGlite ends `succeeded`, prints every step written to the database exactly once (36 of 36) with the persona prefix, plus the summary and report.
 
 ### HW-307 · Phase 3 load check
 **Size:** S · **Depends on:** HW-305 · **Status:** todo

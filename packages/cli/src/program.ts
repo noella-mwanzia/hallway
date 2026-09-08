@@ -4,6 +4,7 @@ import { baselineCommand } from './commands/baseline';
 import { evalCommand } from './commands/eval';
 import { experimentCommand } from './commands/experiment';
 import { judgeCheckCommand } from './commands/judge-check';
+import { remoteRunCommand } from './commands/remote';
 import { runCommand } from './commands/run';
 
 const int = (v: string) => {
@@ -29,7 +30,12 @@ export function buildProgram(): Command {
     .description('Run one persona against a URL and write issues, steps, screenshots and a trace.')
     .requiredOption('--url <url>', 'where the persona starts')
     .requiredOption('--goal <goal>', 'what the persona is trying to do')
-    .requiredOption('--persona <id|file>', 'built-in persona id or a persona .yaml file')
+    .option('--persona <id|file>', 'built-in persona id or a persona .yaml file')
+    .option(
+      '--cast <ids>',
+      '"default" (all built-in personas) or comma-separated ids; runs as an orchestrated job',
+    )
+    .option('--remote', 'start the run on the job runner and follow it from the database')
     .option(
       '--allow <domain>',
       'extra allowed domain (repeatable); the start URL’s host is always allowed',
@@ -45,6 +51,11 @@ export function buildProgram(): Command {
     .option('--run-id <id>', 'name the run folder')
     .option('--script <fixture.json>', 'offline only: play a hand-written FakeModel fixture')
     .action(async (opts) => {
+      if (opts.remote || opts.cast) {
+        await remoteRunCommand({ ...opts, cast: opts.cast ?? opts.persona ?? 'default' });
+        return;
+      }
+      if (!opts.persona) throw new Error('Pass --persona <id>, or --cast <ids|default> --remote.');
       await runCommand(opts);
     });
 
