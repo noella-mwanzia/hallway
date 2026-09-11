@@ -1,0 +1,119 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { Report } from '@hallway/shared';
+import { hallway } from '@/lib/hallway';
+import { fmtDate, fmtDuration, fmtUsd } from '@/lib/format';
+import { OutcomeBadge, SeverityBadge, StatusBadge } from '../../badges';
+
+export const dynamic = 'force-dynamic';
+
+export default async function RunPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const { repo } = await hallway();
+  const found = await repo.getRun(id);
+  if (!found) notFound();
+  const { run, personas } = found;
+  const report = run.report ? Report.parse(run.report) : undefined;
+  const issues = await repo.issuesFor(id);
+  return (
+    <section>
+      <p className="muted">
+        <Link href="/runs">Runs</Link> / {run.id}
+      </p>
+      <h1>{run.goal}</h1>
+      <div className="kv">
+        <span className="muted">Status</span>
+        <span>
+          <StatusBadge status={run.status} />
+          {run.error ? <span className="muted"> · {run.error}</span> : null}
+        </span>
+        <span className="muted">Target</span>
+        <a href={run.url}>{run.url}</a>
+        <span className="muted">Started</span>
+        <span>
+          {fmtDate(run.startedAt ?? run.createdAt)} · took{' '}
+          {fmtDuration(run.startedAt, run.finishedAt)}
+        </span>
+        <span className="muted">Cost</span>
+        <span>{fmtUsd(run.costUsd)}</span>
+      </div>
+
+      {report ? (
+        <>
+          <h2>Summary</h2>
+          <p>{report.summary}</p>
+          <h2>Issues ({report.issues.length})</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Severity</th>
+                <th>Issue</th>
+                <th>Personas</th>
+                <th>Evidence</th>
+              </tr>
+            </thead>
+            <tbody>
+              {report.issues.map((m) => (
+                <tr key={m.id}>
+                  <td>
+                    <SeverityBadge severity={m.severity} />
+                  </td>
+                  <td>
+                    <Link href={`/runs/${run.id}/issues/${m.id}`}>{m.title}</Link>
+                    <div className="muted" style={{ fontSize: '0.85rem' }}>
+                      {m.category}
+                    </div>
+                  </td>
+                  <td>{m.personas.join(', ')}</td>
+                  <td>{m.evidence.length}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      ) : (
+        <p className="muted">
+          No report yet{issues.length ? ` · ${issues.length} issue(s) reported so far` : ''}.
+        </p>
+      )}
+
+      <h2>Personas</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Persona</th>
+            <th>Status</th>
+            <th>Outcome</th>
+            <th>Issues</th>
+            <th>Cost</th>
+          </tr>
+        </thead>
+        <tbody>
+          {personas.map((p) => (
+            <tr key={p.id}>
+              <td>
+                {p.name}
+                <div className="muted" style={{ fontSize: '0.85rem' }}>
+                  {p.personaKey}
+                </div>
+              </td>
+              <td>
+                <StatusBadge status={p.status} />
+              </td>
+              <td>
+                <OutcomeBadge outcome={p.outcome} />
+                {p.outcome ? (
+                  <div className="muted" style={{ fontSize: '0.85rem' }}>
+                    {p.outcome.reason}
+                  </div>
+                ) : null}
+              </td>
+              <td>{issues.filter((i) => i.personaId === p.id).length}</td>
+              <td>{fmtUsd(p.costUsd)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}

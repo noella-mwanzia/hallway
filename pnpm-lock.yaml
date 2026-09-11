@@ -84,19 +84,52 @@ importers:
 
   apps/web:
     dependencies:
+      '@hallway/agent':
+        specifier: workspace:*
+        version: link:../../packages/agent
+      '@hallway/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@hallway/eval':
+        specifier: workspace:*
+        version: link:../../packages/eval
+      '@hallway/jobs':
+        specifier: workspace:*
+        version: link:../../packages/jobs
       '@hallway/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@hallway/storage':
+        specifier: workspace:*
+        version: link:../../packages/storage
+      next:
+        specifier: 15.5.29
+        version: 15.5.29(@opentelemetry/api@1.10.0)(@playwright/test@1.49.1)(@types/node@22.20.7)(react-dom@19.1.10(react@19.1.10))(react@19.1.10)
+      react:
+        specifier: 19.1.10
+        version: 19.1.10
+      react-dom:
+        specifier: 19.1.10
+        version: 19.1.10(react@19.1.10)
     devDependencies:
       '@hallway/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@playwright/test':
+        specifier: 1.49.1
+        version: 1.49.1
       '@types/node':
         specifier: 22.20.7
         version: 22.20.7
-      tsup:
-        specifier: 8.5.1
-        version: 8.5.1(postcss@8.5.33)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)
+      '@types/react':
+        specifier: 19.1.17
+        version: 19.1.17
+      '@types/react-dom':
+        specifier: 19.1.11
+        version: 19.1.11(@types/react@19.1.17)
+      globals:
+        specifier: 16.5.0
+        version: 16.5.0
       typescript:
         specifier: 5.9.3
         version: 5.9.3

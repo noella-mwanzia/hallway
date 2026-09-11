@@ -18,7 +18,7 @@ Decides open question 2.
 - [ ] A decision with a cost estimate for 100 runs/month
 
 ### HW-402 · Next.js app shell
-**Size:** M · **Depends on:** HW-301 · **Status:** todo
+**Size:** M · **Depends on:** HW-301 · **Status:** done
 
 **Scope**
 - `apps/web`: Next.js App Router, Tailwind, shadcn/ui, light/dark mode
@@ -26,7 +26,15 @@ Decides open question 2.
 - Server-side data access through `packages/db`
 
 **Acceptance**
-- [ ] The seeded example run renders on every page
+- [x] The seeded example run renders on every page
+
+**Notes**
+- `apps/web`: Next.js 15 App Router. Pages: Runs list, New run (form in HW-403), Run detail (summary, ranked issues, personas), Issue detail (evidence with screenshots and replay links), Personas. Light/dark/system theme with CSS custom properties, remembered per browser. `/` redirects to `/runs`.
+- **Decision 017:** plain CSS with design tokens instead of Tailwind + shadcn/ui (no build plugin or component generator to maintain; the pages are simple), recorded in DECISIONS.md and the inbox.
+- Server-side data through `packages/db` (`src/lib/hallway.ts`): one database handle, artifact store and in-process job runner per server process. Local PGlite is single-process, so the web server owns `.hallway/db`; a hosted Postgres (`DATABASE_URL`) lifts that.
+- Workspace packages, Playwright and PGlite are webpack externals on the server, loaded at runtime from their built `dist` (`next.config.ts`); turbo builds them first, and `web#typecheck` runs after `web#build` (same race fix as demo-buggy).
+- `/api/artifacts/<key>` serves local artifacts only for valid, unexpired signatures from `LocalFsArtifactStore`.
+- `apps/web/e2e/pages.spec.ts` (5, Playwright): the server seeds a fresh PGlite database in a temp folder (`pnpm db:seed`) and starts; the seeded run appears on the runs list, run detail (summary, blocker first, all three personas), issue detail (three evidence cards with replay links) and the personas page (six cards); the theme toggle sticks across a reload.
 
 ### HW-403 · New run flow
 **Size:** M · **Depends on:** HW-402, HW-304 · **Status:** todo

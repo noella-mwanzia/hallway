@@ -61,6 +61,7 @@ Commands the owner runs with their own API key (`HALLWAY_LIVE=1`). Each one says
 
 Choices made during the build. Change any you disagree with.
 
+- **Dashboard styling:** plain CSS with light/dark tokens instead of Tailwind + shadcn/ui (DECISIONS.md 017).
 - **Open question 1, second test target:** Parcelly (`apps/parcel-tracker`, built here with its own 8-issue key) instead of Tally/Folio, which are read-only to me; a Tally/Folio key and run are yours if you want them (DECISIONS.md 016).
 - **HW-205, persona model:** the default model stays until your paired evals show Sonnet 5.5 within 5 points on recall and precision (rule in DECISIONS.md 015).
 - **Open question 4, sign-in for target apps:** test credentials per run (typed by a tool, never shown to the model, redacted everywhere) plus an optional saved `storageState`. DECISIONS.md 014.
