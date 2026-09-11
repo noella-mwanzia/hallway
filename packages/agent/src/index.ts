@@ -17,3 +17,4 @@ export * from './recorder';
 export * from './run-to-dir';
 export * from './personas';
 export * from './offline';
+export * from './synthesize';

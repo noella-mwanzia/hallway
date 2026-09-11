@@ -5,7 +5,7 @@
   "type": "module",
   "exports": {
     ".": {
-      "source": "./src/index.ts",
+      "@hallway/source": "./src/index.ts",
       "types": "./src/index.ts",
       "default": "./dist/index.js"
     }
@@ -14,16 +14,29 @@
     "build": "tsup",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
-    "@hallway/shared": "workspace:*"
+    "@electric-sql/pglite": "0.3.16",
+    "@hallway/shared": "workspace:*",
+    "drizzle-orm": "0.44.7",
+    "postgres": "3.4.9",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@hallway/config": "workspace:*",
     "@types/node": "22.20.7",
+    "drizzle-kit": "0.31.11",
     "tsup": "8.5.1",
+    "tsx": "4.20.6",
     "typescript": "5.9.3",
-    "vitest": "3.2.7"
-  }
+    "vitest": "3.2.7",
+    "@hallway/agent": "workspace:*",
+    "demo-buggy": "workspace:*"
+  },
+  "files": [
+    "dist",
+    "drizzle"
+  ]
 }

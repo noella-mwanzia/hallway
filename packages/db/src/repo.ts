@@ -1,0 +1,275 @@
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
+import { Issue, Persona, PersonaOutcome, Report, RunConfig, Step, Usage } from '@hallway/shared';
+import type { HallwayDb } from './client';
+import { apps, issues, personas, runs, steps, type PersonaRow, type RunRow } from './schema';
+
+/**
+ * Every JSON field is parsed with the shared Zod schemas before it is written, so the database
+ * never holds a shape the rest of Hallway can't read.
+ */
+export class Repo {
+  constructor(readonly db: HallwayDb) {}
+
+  async createApp(input: { name: string; baseUrl: string; allowlist: string[] }) {
+    const [row] = await this.db.insert(apps).values(input).returning();
+    return row!;
+  }
+
+  async createRun(input: {
+    id: string;
+    config: RunConfig;
+    appId?: string;
+    personas: Persona[];
+  }): Promise<{ run: RunRow; personas: PersonaRow[] }> {
+    const config = RunConfig.parse(input.config);
+    const cast = input.personas.map((p) => Persona.parse(p));
+    return this.db.transaction(async (tx) => {
+      const [run] = await tx
+        .insert(runs)
+        .values({
+          id: input.id,
+          url: config.url,
+          goal: config.goal,
+          config,
+          ...(input.appId ? { appId: input.appId } : {}),
+        })
+        .returning();
+      const rows = cast.length
+        ? await tx
+            .insert(personas)
+            .values(
+              cast.map((p) => ({ runId: input.id, personaKey: p.id, name: p.name, profile: p })),
+            )
+            .returning()
+        : [];
+      return { run: run!, personas: rows };
+    });
+  }
+
+  async setRunStatus(id: string, status: RunRow['status'], extra: { error?: string } = {}) {
+    const now = new Date();
+    await this.db
+      .update(runs)
+      .set({
+        status,
+        ...(status === 'running' ? { startedAt: now } : {}),
+        ...(['succeeded', 'failed', 'cancelled'].includes(status) ? { finishedAt: now } : {}),
+        ...(extra.error !== undefined ? { error: extra.error } : {}),
+      })
+      .where(eq(runs.id, id));
+  }
+
+  async setReport(id: string, report: Report) {
+    await this.db
+      .update(runs)
+      .set({ report: Report.parse(report) })
+      .where(eq(runs.id, id));
+  }
+
+  async personaFor(runId: string, personaKey: string): Promise<PersonaRow | undefined> {
+    const [row] = await this.db
+      .select()
+      .from(personas)
+      .where(and(eq(personas.runId, runId), eq(personas.personaKey, personaKey)));
+    return row;
+  }
+
+  async startPersona(personaId: string) {
+    await this.db
+      .update(personas)
+      .set({ status: 'running', startedAt: new Date(), error: null })
+      .where(eq(personas.id, personaId));
+  }
+
+  /** Only a running persona may write: a killed worker that comes back can't add to its record. */
+  private async isRunning(personaId: string): Promise<boolean> {
+    const [row] = await this.db
+      .select({ status: personas.status })
+      .from(personas)
+      .where(eq(personas.id, personaId));
+    return row?.status === 'running';
+  }
+
+  async insertStep(personaId: string, step: Step) {
+    const s = Step.parse(step);
+    if (!(await this.isRunning(personaId))) return false;
+    await this.db
+      .insert(steps)
+      .values({
+        personaId,
+        idx: s.idx,
+        tool: s.tool,
+        input: s.input,
+        resultSummary: s.resultSummary,
+        isError: s.isError,
+        url: s.url ?? null,
+        thought: s.thought ?? null,
+        screenshotKey: s.screenshotKey ?? null,
+        at: new Date(s.at),
+        durationMs: s.durationMs ?? null,
+      })
+      .onConflictDoNothing();
+  }
+
+  async insertIssue(runId: string, personaId: string, issue: Issue) {
+    const i = Issue.parse(issue);
+    if (!(await this.isRunning(personaId))) return false;
+    await this.db
+      .insert(issues)
+      .values({
+        issueKey: i.id,
+        personaId,
+        runId,
+        stepIdx: i.stepIdx,
+        severity: i.severity,
+        category: i.category,
+        title: i.title,
+        detail: i.detail,
+        ref: i.ref ?? null,
+        url: i.url ?? null,
+        screenshotKey: i.screenshotKey ?? null,
+      })
+      .onConflictDoNothing();
+  }
+
+  async finishPersona(
+    personaId: string,
+    result: { outcome: PersonaOutcome; usage: Usage; traceKey?: string; videoKey?: string },
+  ) {
+    const usage = Usage.parse(result.usage);
+    await this.db
+      .update(personas)
+      .set({
+        status: 'done',
+        outcome: PersonaOutcome.parse(result.outcome),
+        usage,
+        costUsd: usage.costUsd,
+        traceKey: result.traceKey ?? null,
+        videoKey: result.videoKey ?? null,
+        finishedAt: new Date(),
+      })
+      // Compare-and-set: a persona already marked failed (killed) stays failed.
+      .where(and(eq(personas.id, personaId), eq(personas.status, 'running')));
+  }
+
+  /**
+   * Personas left `running` when their worker died (crash, kill, timeout): mark them failed,
+   * keeping the steps and issues they wrote. Returns how many were marked.
+   */
+  async markInterrupted(
+    runId: string,
+    reason = 'Interrupted: the worker stopped before this persona finished.',
+  ): Promise<number> {
+    const rows = await this.db
+      .update(personas)
+      .set({
+        status: 'failed',
+        error: reason,
+        outcome: PersonaOutcome.parse({ status: 'blocked', blockedBy: 'error', reason }),
+        finishedAt: new Date(),
+      })
+      .where(and(eq(personas.runId, runId), eq(personas.status, 'running')))
+      .returning({ id: personas.id });
+    return rows.length;
+  }
+
+  /** A persona that crashed or was killed: keeps the steps it wrote and says why. */
+  async failPersona(personaId: string, error: string) {
+    await this.db
+      .update(personas)
+      .set({
+        status: 'failed',
+        error,
+        outcome: PersonaOutcome.parse({ status: 'blocked', blockedBy: 'error', reason: error }),
+        finishedAt: new Date(),
+      })
+      .where(eq(personas.id, personaId));
+  }
+
+  /** Before a retry: drop what a failed attempt wrote so the new attempt starts clean. */
+  async resetPersona(personaId: string) {
+    await this.db.delete(issues).where(eq(issues.personaId, personaId));
+    await this.db.delete(steps).where(eq(steps.personaId, personaId));
+    await this.db
+      .update(personas)
+      .set({
+        status: 'queued',
+        outcome: null,
+        usage: null,
+        costUsd: 0,
+        error: null,
+        startedAt: null,
+        finishedAt: null,
+      })
+      .where(eq(personas.id, personaId));
+  }
+
+  /** Issues of a run as shared `Issue` objects (for the synthesizer and the eval). */
+  async runIssues(runId: string): Promise<Issue[]> {
+    const rows = await this.db
+      .select({ i: issues, personaKey: personas.personaKey })
+      .from(issues)
+      .innerJoin(personas, eq(issues.personaId, personas.id))
+      .where(eq(issues.runId, runId))
+      .orderBy(asc(issues.createdAt), asc(issues.issueKey));
+    return rows.map(({ i, personaKey }) =>
+      Issue.parse({
+        id: i.issueKey,
+        personaId: personaKey,
+        stepIdx: i.stepIdx,
+        severity: i.severity,
+        category: i.category,
+        title: i.title,
+        detail: i.detail,
+        ...(i.ref ? { ref: i.ref } : {}),
+        ...(i.url ? { url: i.url } : {}),
+        ...(i.screenshotKey ? { screenshotKey: i.screenshotKey } : {}),
+      }),
+    );
+  }
+
+  async stepCount(personaId: string): Promise<number> {
+    const [row] = await this.db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(steps)
+      .where(eq(steps.personaId, personaId));
+    return row?.n ?? 0;
+  }
+
+  async addRunCost(runId: string) {
+    await this.db.execute(
+      sql`update runs set cost_usd = (select coalesce(sum(cost_usd), 0) from personas where run_id = ${runId}) where id = ${runId}`,
+    );
+  }
+
+  async getRun(id: string) {
+    const [run] = await this.db.select().from(runs).where(eq(runs.id, id));
+    if (!run) return undefined;
+    const cast = await this.db
+      .select()
+      .from(personas)
+      .where(eq(personas.runId, id))
+      .orderBy(asc(personas.personaKey));
+    return { run, personas: cast };
+  }
+
+  listRuns(limit = 50) {
+    return this.db.select().from(runs).orderBy(desc(runs.createdAt)).limit(limit);
+  }
+
+  stepsFor(personaId: string) {
+    return this.db
+      .select()
+      .from(steps)
+      .where(eq(steps.personaId, personaId))
+      .orderBy(asc(steps.idx));
+  }
+
+  issuesFor(runId: string) {
+    return this.db
+      .select()
+      .from(issues)
+      .where(eq(issues.runId, runId))
+      .orderBy(asc(issues.createdAt), asc(issues.issueKey));
+  }
+}

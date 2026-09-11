@@ -1,0 +1,150 @@
+import {
+  HeuristicSynthesizer,
+  runPersonaToDir,
+  type ModelClient,
+  type Synthesizer,
+} from '@hallway/agent';
+import { PostgresRunRecorder, type Repo } from '@hallway/db';
+import type { Persona } from '@hallway/shared';
+import type { ArtifactStore } from '@hallway/storage';
+import { InfraError, type JobRunner } from './runner';
+
+export interface JobDeps {
+  repo: Repo;
+  store?: ArtifactStore;
+  /** Local folder for each persona's working files (trace, video before upload, JSONL log). */
+  rootDir: string;
+  modelFor: (persona: Persona) => ModelClient;
+  synthesizer?: Synthesizer;
+}
+
+export interface OrchestratePayload {
+  runId: string;
+}
+export interface PersonaRunPayload {
+  runId: string;
+  personaKey: string;
+}
+
+/** Fans out persona.run for every cast member, then run.synthesize. One persona failing doesn't fail the run. */
+export async function orchestrateRun(
+  deps: JobDeps,
+  runner: JobRunner,
+  { runId }: OrchestratePayload,
+): Promise<{ status: 'succeeded' | 'failed'; failedPersonas: string[] }> {
+  const found = await deps.repo.getRun(runId);
+  if (!found) throw new Error(`Run ${runId} not found.`);
+  await deps.repo.setRunStatus(runId, 'running');
+  const settled = await Promise.allSettled(
+    found.personas.map((p) =>
+      runner.trigger('persona.run', {
+        runId,
+        personaKey: p.personaKey,
+      } satisfies PersonaRunPayload),
+    ),
+  );
+  const failedPersonas: string[] = [];
+  for (const [i, s] of settled.entries()) {
+    if (s.status === 'rejected') {
+      const p = found.personas[i]!;
+      failedPersonas.push(p.personaKey);
+      await deps.repo.failPersona(
+        p.id,
+        s.reason instanceof Error ? s.reason.message : String(s.reason),
+      );
+    }
+  }
+  await deps.repo.addRunCost(runId);
+  if (failedPersonas.length === found.personas.length) {
+    await deps.repo.setRunStatus(runId, 'failed', { error: 'Every persona failed to run.' });
+    return { status: 'failed', failedPersonas };
+  }
+  await deps.repo.setRunStatus(runId, 'synthesizing');
+  try {
+    await runner.trigger('run.synthesize', { runId } satisfies OrchestratePayload);
+  } catch (e) {
+    await deps.repo.setRunStatus(runId, 'failed', {
+      error: `Synthesis failed: ${e instanceof Error ? e.message : String(e)}`,
+    });
+    return { status: 'failed', failedPersonas };
+  }
+  await deps.repo.setRunStatus(runId, 'succeeded');
+  return { status: 'succeeded', failedPersonas };
+}
+
+/** Runs one persona and records it as it happens. Anything thrown here is infrastructure (retryable). */
+export async function personaRun(
+  deps: JobDeps,
+  { runId, personaKey }: PersonaRunPayload,
+  attempt = 1,
+): Promise<void> {
+  const found = await deps.repo.getRun(runId);
+  const row = await deps.repo.personaFor(runId, personaKey);
+  if (!found || !row) throw new Error(`Persona ${personaKey} of run ${runId} not found.`);
+  if (attempt > 1) await deps.repo.resetPersona(row.id);
+  const recorder = new PostgresRunRecorder(deps.repo, runId, row.id);
+  try {
+    await runPersonaToDir({
+      config: found.run.config,
+      persona: row.profile,
+      model: deps.modelFor(row.profile),
+      runId,
+      rootDir: deps.rootDir,
+      ...(deps.store ? { store: deps.store } : {}),
+      recorders: [recorder],
+    });
+  } catch (e) {
+    // The agent turns every model/browser problem into an outcome; reaching here means the
+    // machinery itself failed (browser launch, database, storage).
+    throw new InfraError(
+      `persona.run ${personaKey}: ${e instanceof Error ? e.message : String(e)}`,
+      e,
+    );
+  }
+}
+
+export async function synthesizeRun(deps: JobDeps, { runId }: OrchestratePayload): Promise<void> {
+  const found = await deps.repo.getRun(runId);
+  if (!found) throw new Error(`Run ${runId} not found.`);
+  const issues = await deps.repo.runIssues(runId);
+  const personas = await Promise.all(
+    found.personas.map(async (p) => ({
+      personaId: p.personaKey,
+      name: p.name,
+      outcome: p.outcome ?? {
+        status: 'blocked' as const,
+        blockedBy: 'error' as const,
+        reason: p.error ?? 'Did not finish.',
+      },
+      steps: await deps.repo.stepCount(p.id),
+      costUsd: p.costUsd,
+    })),
+  );
+  const report = await (deps.synthesizer ?? new HeuristicSynthesizer()).synthesize({
+    goal: found.run.goal,
+    personas,
+    issues,
+  });
+  await deps.repo.setReport(runId, report);
+}
+
+/** Wires the three tasks into a runner. `personaMaxDurationMs` should exceed the persona wall-clock limit. */
+export function registerTasks(
+  runner: JobRunner,
+  deps: JobDeps,
+  opts: { personaMaxDurationMs?: number; personaMaxAttempts?: number } = {},
+): JobRunner {
+  return runner
+    .register<OrchestratePayload, unknown>('run.orchestrate', (p, ctx) =>
+      orchestrateRun(deps, ctx.runner, p),
+    )
+    .register<PersonaRunPayload, void>(
+      'persona.run',
+      (p, ctx) => personaRun(deps, p, ctx.attempt),
+      {
+        maxDurationMs: () => opts.personaMaxDurationMs ?? 15 * 60_000,
+        maxAttempts: opts.personaMaxAttempts ?? 3,
+      },
+    )
+    .register<OrchestratePayload, void>('run.synthesize', (p) => synthesizeRun(deps, p));
+}

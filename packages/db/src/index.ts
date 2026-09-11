@@ -1,3 +1,6 @@
-import { HALLWAY_VERSION } from '@hallway/shared';
-
-export const dbPackage = { name: '@hallway/db', version: HALLWAY_VERSION } as const;
+export * as schema from './schema';
+export * from './schema';
+export * from './client';
+export * from './repo';
+export * from './seed';
+export * from './recorder';

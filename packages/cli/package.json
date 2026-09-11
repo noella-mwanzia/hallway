@@ -5,7 +5,7 @@
   "type": "module",
   "exports": {
     ".": {
-      "source": "./src/index.ts",
+      "@hallway/source": "./src/index.ts",
       "types": "./src/index.ts",
       "default": "./dist/index.js"
     }
@@ -18,18 +18,22 @@
   },
   "dependencies": {
     "@hallway/agent": "workspace:*",
+    "@hallway/db": "workspace:*",
+    "@hallway/eval": "workspace:*",
+    "@hallway/jobs": "workspace:*",
     "@hallway/shared": "workspace:*",
-    "commander": "12.1.0",
-    "@hallway/eval": "workspace:*"
+    "@hallway/storage": "workspace:*",
+    "@trigger.dev/sdk": "4.0.4",
+    "commander": "12.1.0"
   },
   "devDependencies": {
     "@hallway/config": "workspace:*",
     "@types/node": "22.20.7",
+    "demo-buggy": "workspace:*",
     "tsup": "8.5.1",
     "tsx": "4.20.6",
     "typescript": "5.9.3",
-    "vitest": "3.2.7",
-    "demo-buggy": "workspace:*"
+    "vitest": "3.2.7"
   },
   "bin": {
     "hallway": "./dist/bin.js"

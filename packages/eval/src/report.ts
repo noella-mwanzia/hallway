@@ -180,6 +180,14 @@ export function evalMarkdown(
           '',
         ]
       : []),
+    ...(m.report
+      ? [
+          `## Synthesized report (${m.report.synthesizer})`,
+          '',
+          `Recall ${pct(m.report.recall)} · precision ${pct(m.report.precision)} · ${m.report.rawIssuesPerRepeat.toFixed(1)} raw issues → ${m.report.mergedIssuesPerRepeat.toFixed(1)} merged per run · ${m.report.duplicatesLeft} duplicate(s) left unmerged.`,
+          '',
+        ]
+      : []),
     '## Per persona',
     '',
     '| Persona | Recall (expected bugs) | Precision | Success buggy / clean | Issues per run | Cost per run | Time per run |',

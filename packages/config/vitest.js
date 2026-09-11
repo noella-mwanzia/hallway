@@ -11,11 +11,13 @@ const networkGuard = fileURLToPath(new URL('./network-guard.js', import.meta.url
 export function hallwayVitest(overrides = {}) {
   return mergeConfig(
     defineConfig({
-      resolve: { conditions: ['source'] },
-      ssr: { resolve: { conditions: ['source'] } },
+      resolve: { conditions: ['@hallway/source'] },
+      ssr: { resolve: { conditions: ['@hallway/source'] } },
       test: {
         passWithNoTests: true,
         setupFiles: [networkGuard],
+        // Setup hooks start browsers, servers and PGlite (WASM); slow under full parallel load.
+        hookTimeout: 60_000,
         include: ['src/**/*.test.ts', 'test/**/*.test.ts'],
       },
     }),

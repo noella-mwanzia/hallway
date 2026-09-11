@@ -54,6 +54,20 @@ export interface EvalMetrics {
   costPerBugFound: number | null;
   personas: PersonaMetrics[];
   bugs: BugMetrics[];
+  /** The synthesized report scored the same way (HW-305), when the eval synthesizes. */
+  report?: ReportMetrics;
+}
+
+export interface ReportMetrics {
+  synthesizer: 'heuristic' | 'model';
+  /** Mean over repeats of distinct bugs among the merged issues / all bugs. */
+  recall: number;
+  /** Merged issues matched to a bug / all merged issues. */
+  precision: number | null;
+  rawIssuesPerRepeat: number;
+  mergedIssuesPerRepeat: number;
+  /** Merged issues matched to a bug that another merged issue in the same report also matched. */
+  duplicatesLeft: number;
 }
 
 const mean = (xs: number[]) => (xs.length === 0 ? 0 : xs.reduce((a, b) => a + b, 0) / xs.length);

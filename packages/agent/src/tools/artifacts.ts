@@ -1,3 +1,4 @@
+import type { ArtifactStore } from '@hallway/storage';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
@@ -20,5 +21,18 @@ export class DirScreenshotSink implements ScreenshotSink {
 export class NullScreenshotSink implements ScreenshotSink {
   async save(name: string): Promise<string> {
     return `screenshots/${name}`;
+  }
+}
+
+/** Screenshots go straight to an ArtifactStore (local folder or R2) under a run/persona prefix. */
+export class StoreScreenshotSink implements ScreenshotSink {
+  constructor(
+    private readonly store: ArtifactStore,
+    private readonly prefix: string,
+  ) {}
+  async save(name: string, png: Buffer): Promise<string> {
+    const key = `${this.prefix}/screenshots/${name}`;
+    await this.store.put(key, png, 'image/png');
+    return key;
   }
 }

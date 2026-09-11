@@ -16,7 +16,10 @@ import type { PersonaRunResult, RunObserver } from '../agent';
  */
 export interface RunRecorder extends RunObserver {
   start(): Promise<void>;
-  finish(result: PersonaRunResult): Promise<void>;
+  finish(
+    result: PersonaRunResult,
+    artifactKeys?: { trace?: string; video?: string },
+  ): Promise<void>;
 }
 
 /** Writes `.hallway/runs/<runId>/<personaId>/`: steps.jsonl, issues.json, usage.json, result.json, transcript.json. */
