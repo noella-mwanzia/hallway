@@ -52,3 +52,6 @@ Open question 1. Tally and Folio live in their own repos, so a local build isn't
 
 ## 017: Dashboard styling: plain CSS tokens, no Tailwind/shadcn (2026-09-11)
 HW-402 suggested Tailwind + shadcn/ui. The dashboard is a handful of tables, cards and forms; plain CSS with custom properties gives light/dark mode and consistent components without a build plugin or generated component code to maintain. Revisit if the UI grows a design system.
+
+## 018: Hosted browsers: stay self-hosted; live view by CDP screencast (2026-09-14)
+Open question 2 (HW-401, details in `docs/hw-401-browserbase.md`). Browserbase would cost about $20/month at 100 runs, but we couldn't keep the DNS-level allowlist (decision 013) there, and the self-hosted path needs no new vendor. Live view is built on CDP screencast frames sent over SSE. A `BrowserbaseSession` spike sits behind the same interface for later.

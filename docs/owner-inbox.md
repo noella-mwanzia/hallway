@@ -61,6 +61,7 @@ Commands the owner runs with their own API key (`HALLWAY_LIVE=1`). Each one says
 
 Choices made during the build. Change any you disagree with.
 
+- **Open question 2, hosted browsers:** stay self-hosted with a CDP-screencast live view; Browserbase (~$20/month at 100 runs) would weaken the redirect-proof allowlist (DECISIONS.md 018, `docs/hw-401-browserbase.md`).
 - **Dashboard styling:** plain CSS with light/dark tokens instead of Tailwind + shadcn/ui (DECISIONS.md 017).
 - **Open question 1, second test target:** Parcelly (`apps/parcel-tracker`, built here with its own 8-issue key) instead of Tally/Folio, which are read-only to me; a Tally/Folio key and run are yours if you want them (DECISIONS.md 016).
 - **HW-205, persona model:** the default model stays until your paired evals show Sonnet 5.5 within 5 points on recall and precision (rule in DECISIONS.md 015).

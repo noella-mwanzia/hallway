@@ -5,7 +5,7 @@
 ---
 
 ### HW-401 · Live view: Browserbase decision
-**Size:** M · **Depends on:** HW-101 · **Status:** todo
+**Size:** M · **Depends on:** HW-101 · **Status:** done
 
 Decides open question 2.
 
@@ -15,7 +15,13 @@ Decides open question 2.
 - Record the decision in DECISIONS.md
 
 **Acceptance**
-- [ ] A decision with a cost estimate for 100 runs/month
+- [x] A decision with a cost estimate for 100 runs/month
+
+**Notes**
+- Written comparison in `docs/hw-401-browserbase.md`, from Browserbase's public pricing page and docs read on 2026-09-14 (no account; two conflicting figures on their own pages are flagged).
+- 100 runs/month ≈ 83 browser-hours: **$20/month on Browserbase Developer** vs ~83 machine-hours on the job host self-hosted; both small next to ~$150–$500 of model spend.
+- **Decision 018: stay self-hosted, live view by CDP screencast over SSE.** Deciding factor: on a hosted browser we can't launch Chromium with our DNS-level allowlist, so redirect escapes (found in Phase 1) would be checked by the route guard only.
+- Spike: `BrowserbaseSession` behind the existing `BrowserSession` interface (REST session create, `connectOverCDP`, live-view URL, route guard, throttling), typechecked, never connected; it refuses to start without Browserbase credentials (test in `browser.test.ts`).
 
 ### HW-402 · Next.js app shell
 **Size:** M · **Depends on:** HW-301 · **Status:** done
