@@ -31,6 +31,7 @@
     "@types/react-dom": "19.1.11",
     "globals": "16.5.0",
     "typescript": "5.9.3",
-    "vitest": "3.2.7"
+    "vitest": "3.2.7",
+    "demo-buggy": "workspace:*"
   }
 }

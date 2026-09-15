@@ -43,14 +43,19 @@ Decides open question 2.
 - `apps/web/e2e/pages.spec.ts` (5, Playwright): the server seeds a fresh PGlite database in a temp folder (`pnpm db:seed`) and starts; the seeded run appears on the runs list, run detail (summary, blocker first, all three personas), issue detail (three evidence cards with replay links) and the personas page (six cards); the theme toggle sticks across a reload.
 
 ### HW-403 · New run flow
-**Size:** M · **Depends on:** HW-402, HW-304 · **Status:** todo
+**Size:** M · **Depends on:** HW-402, HW-304 · **Status:** done
 
 **Scope**
 - A form for URL, goal, allowlist (pre-filled from the URL's domain), cast picker with persona cards, limits and an estimated cost
 - Submitting starts `run.orchestrate`
 
 **Acceptance**
-- [ ] Starting a run from the UI shows the same result as starting it from the CLI
+- [x] Starting a run from the UI shows the same result as starting it from the CLI
+
+**Notes**
+- `/runs/new`: start URL, goal, allowed domains (the start URL's host is shown as always allowed, extras comma-separated), cast picker of persona cards (checkboxes, first three preselected), limits per persona (steps, minutes, dollars) and a live cost estimate (`src/lib/estimate.ts`, a planning range; offline mode says nothing will be spent).
+- Submitting is a server action: it validates with `RunConfig`, creates the run and cast through `Repo`, and starts `run.orchestrate` on the server's job runner (the same path as `hallway run --remote`), then opens the run page, which refreshes itself until the run finishes. The run page also shows steps per persona.
+- `apps/web/e2e/new-run.spec.ts` (2): the form pre-fills the allowlist from the URL and updates the estimate as personas are toggled; a run started from the UI against demo-buggy (started by the Playwright config on port 4110) reaches `succeeded`, then the same cast is run by `pnpm hallway run --remote` against a separate database, and each persona's outcome and step count match.
 
 ### HW-404 · Live run view
 **Size:** L · **Depends on:** HW-403, HW-401 · **Status:** todo

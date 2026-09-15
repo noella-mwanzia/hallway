@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { Report } from '@hallway/shared';
 import { hallway } from '@/lib/hallway';
 import { fmtDate, fmtDuration, fmtUsd } from '@/lib/format';
+import AutoRefresh from '../../auto-refresh';
 import { OutcomeBadge, SeverityBadge, StatusBadge } from '../../badges';
 
 export const dynamic = 'force-dynamic';
@@ -15,8 +16,13 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
   const { run, personas } = found;
   const report = run.report ? Report.parse(run.report) : undefined;
   const issues = await repo.issuesFor(id);
+  const stepCounts = new Map(
+    await Promise.all(personas.map(async (p) => [p.id, await repo.stepCount(p.id)] as const)),
+  );
+  const active = !['succeeded', 'failed', 'cancelled'].includes(run.status);
   return (
     <section>
+      <AutoRefresh active={active} />
       <p className="muted">
         <Link href="/runs">Runs</Link> / {run.id}
       </p>
@@ -84,6 +90,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
             <th>Persona</th>
             <th>Status</th>
             <th>Outcome</th>
+            <th>Steps</th>
             <th>Issues</th>
             <th>Cost</th>
           </tr>
@@ -108,6 +115,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
                   </div>
                 ) : null}
               </td>
+              <td data-testid={`steps-${p.personaKey}`}>{stepCounts.get(p.id)}</td>
               <td>{issues.filter((i) => i.personaId === p.id).length}</td>
               <td>{fmtUsd(p.costUsd)}</td>
             </tr>

@@ -127,6 +127,9 @@ importers:
       '@types/react-dom':
         specifier: 19.1.11
         version: 19.1.11(@types/react@19.1.17)
+      demo-buggy:
+        specifier: workspace:*
+        version: link:../demo-buggy
       globals:
         specifier: 16.5.0
         version: 16.5.0
