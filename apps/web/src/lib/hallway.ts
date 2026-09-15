@@ -1,8 +1,15 @@
-import { createModelClient, explorerScript, FakeModel, type ModelClient } from '@hallway/agent';
+import {
+  createModelClient,
+  explorerScript,
+  FakeModel,
+  startScreencast,
+  type ModelClient,
+} from '@hallway/agent';
 import { openDb, Repo, type DbHandle } from '@hallway/db';
 import { JobRunner, registerTasks } from '@hallway/jobs';
 import type { Persona } from '@hallway/shared';
 import { artifactStoreFromEnv, type ArtifactStore } from '@hallway/storage';
+import { frameKey, frames } from './live';
 
 export interface Hallway {
   handle: DbHandle;
@@ -37,6 +44,11 @@ export function hallway(): Promise<Hallway> {
       store,
       rootDir: process.env.HALLWAY_RUNS_DIR ?? '.hallway/runs',
       modelFor,
+      // Live view: keep the latest screencast frame of every persona in memory.
+      onPersonaSession: async (runId, personaKey, session) => {
+        const key = frameKey(runId, personaKey);
+        return startScreencast(session, (f) => frames.set(key, f));
+      },
     });
     return { handle, repo, store, runner, offline: process.env.HALLWAY_LIVE !== '1' };
   })();

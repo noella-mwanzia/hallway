@@ -1,0 +1,63 @@
+import { hallway } from '@/lib/hallway';
+import { frameKey, frames, runState } from '@/lib/live';
+
+export const dynamic = 'force-dynamic';
+
+const DONE = new Set(['succeeded', 'failed', 'cancelled']);
+
+/**
+ * Server-Sent Events for the live run view: `state` whenever any persona's steps, status or
+ * issues change (checked every 400 ms), and `frame` with the newest screencast frame of each
+ * persona (at most ~2 per second each). Ends once the run is finished.
+ */
+export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  const { id } = await ctx.params;
+  const { repo } = await hallway();
+  const enc = new TextEncoder();
+  let closed = false;
+  req.signal.addEventListener('abort', () => (closed = true));
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const send = (event: string, data: unknown) =>
+        controller.enqueue(enc.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
+      let lastState = '';
+      const lastFrame = new Map<string, number>();
+      let doneTicks = 0;
+      while (!closed) {
+        const state = await runState(repo, id).catch(() => undefined);
+        if (!state) {
+          send('error', { message: 'Run not found' });
+          break;
+        }
+        const json = JSON.stringify(state);
+        if (json !== lastState) {
+          send('state', state);
+          lastState = json;
+        }
+        for (const p of state.personas) {
+          const f = frames.get(frameKey(id, p.key));
+          if (
+            f &&
+            f.seq !== lastFrame.get(p.key) &&
+            Date.now() - (lastFrame.get(`${p.key}:t`) ?? 0) >= 450
+          ) {
+            send('frame', { key: p.key, data: f.data, at: f.at });
+            lastFrame.set(p.key, f.seq);
+            lastFrame.set(`${p.key}:t`, Date.now());
+          }
+        }
+        if (DONE.has(state.status) && ++doneTicks > 1) break;
+        await new Promise((r) => setTimeout(r, 400));
+      }
+      if (!closed) send('end', {});
+      controller.close();
+    },
+  });
+  return new Response(stream, {
+    headers: {
+      'content-type': 'text/event-stream',
+      'cache-control': 'no-cache, no-transform',
+      connection: 'keep-alive',
+    },
+  });
+}

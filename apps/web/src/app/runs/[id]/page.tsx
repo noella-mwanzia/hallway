@@ -4,6 +4,8 @@ import { Report } from '@hallway/shared';
 import { hallway } from '@/lib/hallway';
 import { fmtDate, fmtDuration, fmtUsd } from '@/lib/format';
 import AutoRefresh from '../../auto-refresh';
+import { runState } from '@/lib/live';
+import LiveRun from '../live-run';
 import { OutcomeBadge, SeverityBadge, StatusBadge } from '../../badges';
 
 export const dynamic = 'force-dynamic';
@@ -20,9 +22,11 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
     await Promise.all(personas.map(async (p) => [p.id, await repo.stepCount(p.id)] as const)),
   );
   const active = !['succeeded', 'failed', 'cancelled'].includes(run.status);
+  const live = (await runState(repo, id))!;
   return (
     <section>
-      <AutoRefresh active={active} />
+      {/* The live view streams; a slow refresh brings in the report once the run finishes. */}
+      <AutoRefresh active={active} ms={4000} />
       <p className="muted">
         <Link href="/runs">Runs</Link> / {run.id}
       </p>
@@ -43,6 +47,8 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
         <span className="muted">Cost</span>
         <span>{fmtUsd(run.costUsd)}</span>
       </div>
+
+      <LiveRun runId={run.id} initial={live} />
 
       {report ? (
         <>

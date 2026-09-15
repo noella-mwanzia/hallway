@@ -58,7 +58,7 @@ Decides open question 2.
 - `apps/web/e2e/new-run.spec.ts` (2): the form pre-fills the allowlist from the URL and updates the estimate as personas are toggled; a run started from the UI against demo-buggy (started by the Playwright config on port 4110) reaches `succeeded`, then the same cast is run by `pnpm hallway run --remote` against a separate database, and each persona's outcome and step count match.
 
 ### HW-404 · Live run view
-**Size:** L · **Depends on:** HW-403, HW-401 · **Status:** todo
+**Size:** L · **Depends on:** HW-403, HW-401 · **Status:** done
 
 **Scope**
 - A grid of persona tiles: live browser (per HW-401), current step, a "thought" line, issues so far, status
@@ -66,7 +66,14 @@ Decides open question 2.
 - Click a tile to expand it into a full step feed
 
 **Acceptance**
-- [ ] Watching a 5-persona run, every tile updates within 2 seconds of each step
+- [x] Watching a 5-persona run, every tile updates within 2 seconds of each step
+
+**Notes**
+- Live browser per decision 018: `startScreencast()` (`packages/agent/src/browser/screencast.ts`) streams CDP `Page.screencastFrame` JPEGs (≤ 640 px, acked) from each persona's page. `runPersona` gained an `onSession` hook; the jobs pass it through as `onPersonaSession`, and the web server keeps the newest frame per persona in memory.
+- `GET /api/runs/<id>/events` (Server-Sent Events): a `state` event whenever any persona's steps, status or issues change (checked every 400 ms from the database) and `frame` events with each persona's newest frame (≤ ~2/s each); ends when the run finishes.
+- Run page: a grid of persona tiles (live screen, current step, the persona's thought, issues and steps so far, status/outcome); clicking a tile expands its step feed. A slower page refresh brings in the report at the end.
+- With Trigger.dev workers (separate processes), frames would need a relay (e.g. publish through the database or Trigger.dev realtime); noted for HW-605/deploy.
+- `apps/web/e2e/live.spec.ts`: a 5-persona run started from the UI against demo-buggy; a MutationObserver records, for every tile update, the time since that step was written: at least 15 updates and the slowest under 2 s; live screen images appear; the tile expands into its step feed.
 
 ### HW-405 · Report page
 **Size:** M · **Depends on:** HW-305, HW-402 · **Status:** todo
