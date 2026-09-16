@@ -52,7 +52,12 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
 
       {report ? (
         <>
-          <h2>Summary</h2>
+          <h2>
+            Summary{' '}
+            <Link href={`/runs/${run.id}/report`} style={{ fontSize: '0.9rem', fontWeight: 400 }}>
+              Open the full report →
+            </Link>
+          </h2>
           <p>{report.summary}</p>
           <h2>Issues ({report.issues.length})</h2>
           <table>

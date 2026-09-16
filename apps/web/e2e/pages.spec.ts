@@ -48,3 +48,28 @@ test('light/dark theme toggle', async ({ page }) => {
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
+
+test('report page: ranked issues, filters, outcomes, and every issue links to a step', async ({
+  page,
+}) => {
+  await page.goto(`/runs/${RUN}`);
+  await page.getByRole('link', { name: 'Open the full report →' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Report');
+  await expect(page.getByRole('heading', { name: 'Issues (2)' })).toBeVisible();
+  const articles = page.getByRole('article');
+  await expect(articles.first()).toContainText('blocker');
+  for (const a of await articles.all())
+    expect(await a.getByRole('link', { name: /^Step \d+ →$/ }).count()).toBeGreaterThan(0);
+  await expect(articles.first()).toContainText('“Sign up button does nothing”');
+  await expect(page.getByRole('row').filter({ hasText: 'Keyboard-only user' })).toContainText(
+    'blocked',
+  );
+  await page.getByLabel('Severity').selectOption('major');
+  await page.getByRole('button', { name: 'Filter' }).click();
+  await expect(page.getByRole('heading', { name: 'Issues (1 of 2)' })).toBeVisible();
+  await expect(articles).toHaveCount(1);
+  await expect(articles.first()).toContainText('Delete buttons have no accessible name');
+  await page.goto(`/runs/${RUN}/report?persona=keyboard-only`);
+  await expect(articles).toHaveCount(1);
+  await expect(articles.first()).toContainText('Sign up button needs a double click');
+});

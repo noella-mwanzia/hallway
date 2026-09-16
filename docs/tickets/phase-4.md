@@ -76,14 +76,19 @@ Decides open question 2.
 - `apps/web/e2e/live.spec.ts`: a 5-persona run started from the UI against demo-buggy; a MutationObserver records, for every tile update, the time since that step was written: at least 15 updates and the slowest under 2 s; live screen images appear; the tile expands into its step feed.
 
 ### HW-405 · Report page
-**Size:** M · **Depends on:** HW-305, HW-402 · **Status:** todo
+**Size:** M · **Depends on:** HW-305, HW-402 · **Status:** done
 
 **Scope**
 - Summary, issues ranked by severity, filters (persona, category, severity), and the per-persona outcome table
 - Each issue shows its evidence: screenshot, the persona's words, which personas hit it
 
 **Acceptance**
-- [ ] Every issue on the page links to at least one step
+- [x] Every issue on the page links to at least one step
+
+**Notes**
+- `/runs/<id>/report` (linked from the run page): the synthesized summary, the per-persona outcome table, and the merged issues in rank order (severity × personas), filterable by persona, category and severity (plain GET parameters, so filtered views are shareable links).
+- Each issue shows who hit it and its evidence: every persona's own words (raw title and detail), the screenshot taken when they reported it (signed URL from the artifact store), and a "Step N →" link into the replay (HW-406).
+- `apps/web/e2e/pages.spec.ts` adds a report test on the seeded run: 2 issues with the blocker first, every issue has at least one step link, persona quotes and outcomes shown, severity and persona filters narrow the list.
 
 ### HW-406 · Step replay
 **Size:** M · **Depends on:** HW-405 · **Status:** todo
