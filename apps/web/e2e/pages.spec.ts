@@ -73,3 +73,22 @@ test('report page: ranked issues, filters, outcomes, and every issue links to a 
   await expect(articles).toHaveCount(1);
   await expect(articles.first()).toContainText('Sign up button needs a double click');
 });
+
+test('replay: two clicks from an issue to the exact step, and ←/→ to step through', async ({
+  page,
+}) => {
+  await page.goto(`/runs/${RUN}`);
+  await page.getByRole('link', { name: 'Sign up button needs a double click' }).click(); // click 1
+  await page.getByRole('link', { name: 'Replay from step 2' }).click(); // click 2: keyboard-only's report
+  await expect(page).toHaveURL(/\/replay\/keyboard-only\?step=2$/);
+  await expect(page.getByRole('heading', { name: /Step 2: report_issue/ })).toBeVisible();
+  await expect(page.getByRole('note')).toContainText(
+    "Can't submit the sign-up form with the keyboard",
+  );
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.getByRole('heading', { name: /Step 1: press/ })).toBeVisible();
+  await expect(page).toHaveURL(/step=1$/);
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('heading', { name: /Step 3: finish/ })).toBeVisible();
+});

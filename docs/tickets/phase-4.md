@@ -91,14 +91,20 @@ Decides open question 2.
 - `apps/web/e2e/pages.spec.ts` adds a report test on the seeded run: 2 issues with the blocker first, every issue has at least one step link, persona quotes and outcomes shown, severity and persona filters narrow the list.
 
 ### HW-406 · Step replay
-**Size:** M · **Depends on:** HW-405 · **Status:** todo
+**Size:** M · **Depends on:** HW-405 · **Status:** done
 
 **Scope**
 - Issue → replay view: a step timeline with screenshots and a video jump to the timestamp, plus a link to download the Playwright trace
 - Keyboard ←/→ to step through
 
 **Acceptance**
-- [ ] From any issue, two clicks reach the exact moment it happened
+- [x] From any issue, two clicks reach the exact moment it happened
+
+**Notes**
+- `/runs/<id>/replay/<persona>?step=N`: step timeline (issues and errors flagged), the selected step's thought, input, result, any issue reported there, the nearest screenshot at or before it, the session video jumped to that moment, and a download link for the Playwright trace. ← / → (and Previous/Next) step through and keep `?step=` in the URL, so every moment is a link.
+- Two clicks: run page → issue (1) → "Replay from step N" (2). From the report page, one click ("Step N →").
+- The artifact route now answers HTTP Range requests (206 with `content-range`): browsers need them to seek in a video; without them the video stayed at 0 s. Seeking waits for the video's metadata.
+- Tests: `pages.spec.ts`: issue → replay lands on keyboard-only's step 2 with the issue shown, ← and → move and update the URL. `live.spec.ts`: on a run started from the UI, the replay's video jumps past 0 s for step 5, the trace link downloads a zip, and a tampered signature gets 403.
 
 ### HW-407 · Persona editor
 **Size:** S · **Depends on:** HW-203, HW-402 · **Status:** todo

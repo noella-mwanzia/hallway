@@ -56,3 +56,35 @@ test('live view: every tile updates within 2 seconds of each step, with the live
   await expect(feed).toBeVisible();
   expect(await feed.getByRole('listitem').count()).toBeGreaterThan(5);
 });
+
+test('replay of a real run has the video and a downloadable trace', async ({ page, request }) => {
+  test.setTimeout(240_000);
+  await page.goto('/runs/new');
+  await page.getByLabel('Start URL', { exact: true }).fill('http://localhost:4110/?clean=1');
+  await page.getByLabel('Goal', { exact: true }).fill('Look around');
+  for (const box of await page.getByRole('checkbox').all()) {
+    if ((await box.getAttribute('value')) === 'careful-first-timer') await box.check();
+    else await box.uncheck();
+  }
+  await page.getByRole('button', { name: 'Start run' }).click();
+  await expect(page.getByLabel('Live view').getByText('succeeded', { exact: true })).toBeVisible({
+    timeout: 180_000,
+  });
+  const runUrl = page.url();
+  await page.goto(`${runUrl}/replay/careful-first-timer?step=5`);
+  await expect(page.getByRole('heading', { name: /^Step 5:/ })).toBeVisible();
+  const video = page.getByLabel("Recording of this persona's session");
+  await expect(video).toBeVisible();
+  // The video jumped to step 5's moment.
+  await expect
+    .poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime))
+    .toBeGreaterThan(0);
+  const href = await page
+    .getByRole('link', { name: 'Download the Playwright trace' })
+    .getAttribute('href');
+  const res = await request.get(href!);
+  expect(res.status()).toBe(200);
+  expect((await res.body()).subarray(0, 2).toString()).toBe('PK'); // a zip
+  // A tampered link is refused.
+  expect((await request.get(href!.replace(/sig=[^&]+/, 'sig=forged'))).status()).toBe(403);
+});
