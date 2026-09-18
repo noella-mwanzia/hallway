@@ -107,13 +107,19 @@ Decides open question 2.
 - Tests: `pages.spec.ts`: issue → replay lands on keyboard-only's step 2 with the issue shown, ← and → move and update the URL. `live.spec.ts`: on a run started from the UI, the replay's video jumps past 0 s for step 5, the trace link downloads a zip, and a tampered signature gets 403.
 
 ### HW-407 · Persona editor
-**Size:** S · **Depends on:** HW-203, HW-402 · **Status:** todo
+**Size:** S · **Depends on:** HW-203, HW-402 · **Status:** done
 
 **Scope**
 - View the built-in personas, and create or edit custom ones with live checks against the shared schema
 
 **Acceptance**
-- [ ] A custom persona created in the UI can be used in a run
+- [x] A custom persona created in the UI can be used in a run
+
+**Notes**
+- Custom personas live in a new `custom_personas` table (migration `0001_custom_personas.sql`); `Repo.saveCustomPersona` (upsert, validated with the shared `Persona` schema), `listCustomPersonas`, `getCustomPersona`, `deleteCustomPersona`.
+- `/personas`: built-in cards with "Copy and edit", custom cards with "Edit", "New persona". The editor (`persona-editor.tsx`) covers id, name, summary, personality (with a reminder not to name bugs), every constraint and the frustration rule; it runs `Persona.safeParse` on every change and lists each problem by field, and Save stays disabled until valid. The server action checks again and refuses ids taken by built-ins.
+- Custom personas appear in the new-run cast picker and run like built-ins.
+- Tests: `packages/db/test/db.test.ts` (save/update/list/reject/delete); `apps/web/e2e/persona-editor.spec.ts`: copy a built-in, see live errors for a bad id and a too-small viewport, fix them, save, then run the new persona from the UI against demo-buggy to `succeeded`.
 
 ### HW-408 · First-user test
 **Size:** S · **Depends on:** HW-406 · **Status:** todo

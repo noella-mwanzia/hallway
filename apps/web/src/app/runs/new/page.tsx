@@ -5,8 +5,8 @@ import NewRunForm from './new-run-form';
 export const dynamic = 'force-dynamic';
 
 export default async function NewRunPage() {
-  const { offline } = await hallway();
-  const personas = listBuiltinPersonas().map((p) => ({
+  const { offline, repo } = await hallway();
+  const personas = [...listBuiltinPersonas(), ...(await repo.listCustomPersonas())].map((p) => ({
     id: p.id,
     name: p.name,
     summary: p.summary,

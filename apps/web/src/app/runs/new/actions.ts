@@ -18,7 +18,10 @@ export async function startRun(_prev: StartRunState, form: FormData): Promise<St
     .split(/[\s,]+/)
     .map((s) => s.trim())
     .filter(Boolean);
-  const cast = listBuiltinPersonas().filter((p) => ids.includes(p.id));
+  const { repo, runner } = await hallway();
+  const cast = [...listBuiltinPersonas(), ...(await repo.listCustomPersonas())].filter((p) =>
+    ids.includes(p.id),
+  );
   if (cast.length === 0) return { error: 'Pick at least one persona.' };
   let base: string[];
   try {
@@ -43,7 +46,6 @@ export async function startRun(_prev: StartRunState, form: FormData): Promise<St
         .map((i) => `${i.path.join('.') || 'form'}: ${i.message}`)
         .join('; '),
     };
-  const { repo, runner } = await hallway();
   const runId = newRunId();
   await repo.createRun({ id: runId, config: parsed.data, personas: cast });
   // Runs in the background on the server's job runner; the run page follows it.

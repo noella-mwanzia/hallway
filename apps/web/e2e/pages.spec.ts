@@ -35,7 +35,8 @@ test('issue detail shows every piece of evidence', async ({ page }) => {
 
 test('personas page lists the built-in cast', async ({ page }) => {
   await page.goto('/personas');
-  await expect(page.getByRole('article')).toHaveCount(6);
+  await expect(page.getByRole('heading', { name: 'Built-in' })).toBeVisible();
+  await expect(page.locator('h2:has-text("Built-in") + .grid').getByRole('article')).toHaveCount(6);
   await expect(page.getByRole('article', { name: 'Keyboard-only user' })).toContainText(
     'keyboard only',
   );

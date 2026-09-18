@@ -1,7 +1,16 @@
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import { Issue, Persona, PersonaOutcome, Report, RunConfig, Step, Usage } from '@hallway/shared';
 import type { HallwayDb } from './client';
-import { apps, issues, personas, runs, steps, type PersonaRow, type RunRow } from './schema';
+import {
+  apps,
+  customPersonas,
+  issues,
+  personas,
+  runs,
+  steps,
+  type PersonaRow,
+  type RunRow,
+} from './schema';
 
 /**
  * Every JSON field is parsed with the shared Zod schemas before it is written, so the database
@@ -234,6 +243,33 @@ export class Repo {
       .from(steps)
       .where(eq(steps.personaId, personaId));
     return row?.n ?? 0;
+  }
+
+  /** Creates or replaces a custom persona; the profile is checked against the shared schema. */
+  async saveCustomPersona(profile: Persona): Promise<Persona> {
+    const p = Persona.parse(profile);
+    await this.db
+      .insert(customPersonas)
+      .values({ id: p.id, profile: p })
+      .onConflictDoUpdate({
+        target: customPersonas.id,
+        set: { profile: p, updatedAt: new Date() },
+      });
+    return p;
+  }
+
+  async listCustomPersonas(): Promise<Persona[]> {
+    const rows = await this.db.select().from(customPersonas).orderBy(asc(customPersonas.id));
+    return rows.map((r) => Persona.parse(r.profile));
+  }
+
+  async getCustomPersona(id: string): Promise<Persona | undefined> {
+    const [row] = await this.db.select().from(customPersonas).where(eq(customPersonas.id, id));
+    return row ? Persona.parse(row.profile) : undefined;
+  }
+
+  async deleteCustomPersona(id: string) {
+    await this.db.delete(customPersonas).where(eq(customPersonas.id, id));
   }
 
   async addRunCost(runId: string) {
