@@ -50,6 +50,7 @@ Commands the owner runs with their own API key (`HALLWAY_LIVE=1`). Each one says
    # then the same with --cast default plus 4 more ids (10 personas) for HW-307
    ```
    Gate: the 5-persona run finishes in under 10 minutes, steps and issues are in Neon, artifacts in R2, and the report merges duplicates. Record time and cost per run in `evals/<date>-load.md` (template in HW-307's notes). Roughly $2–$5 for 5 personas, $4–$10 for 10.
+10. **HW-408 / Phase 4 gate: first-user test with two real people.** Script, tasks and observation sheet in `docs/first-user-test.md` (about 30 minutes per person; free offline, or ≈ $1–$2 per person with live personas). Fix or ticket any blockers.
 
 ## Accounts to create
 

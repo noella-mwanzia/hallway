@@ -122,10 +122,14 @@ Decides open question 2.
 - Tests: `packages/db/test/db.test.ts` (save/update/list/reject/delete); `apps/web/e2e/persona-editor.spec.ts`: copy a built-in, see live errors for a bad id and a too-small viewport, fix them, save, then run the new persona from the UI against demo-buggy to `succeeded`.
 
 ### HW-408 · First-user test
-**Size:** S · **Depends on:** HW-406 · **Status:** todo
+**Size:** S · **Depends on:** HW-406 · **Status:** blocked (owner)
 
 **Scope**
 - Two people who have never seen Hallway try the gate task while we watch, without help. Log where they got stuck. (Yes, hallway-test Hallway, and run Hallway on itself too.)
 
 **Acceptance**
-- [ ] The gate is met, and any blockers found are fixed or ticketed
+- [ ] The gate is met, and any blockers found are fixed or ticketed (**needs two real people: owner**)
+
+**Notes**
+- Real people are owner-only. Prepared: `docs/first-user-test.md` (setup commands, recruiting, a read-aloud script, three gate tasks, an observation sheet, what to do with blockers, and the "Hallway on Hallway" command).
+- The exact gate path is automated so it can't silently break: `apps/web/e2e/` starts a run from the UI (`new-run.spec.ts`), watches it live (`live.spec.ts`), and goes from an issue to its replay in two clicks (`pages.spec.ts`). That proves the path works; it can't prove a newcomer finds it, which is what this ticket measures.
