@@ -117,6 +117,11 @@ export default async function ReportPage({
         </button>
       </form>
 
+      <form id="bulk-export" method="get" action={`/runs/${id}/export`} style={{ marginTop: 8 }}>
+        <button className="btn secondary" type="submit">
+          Export selected to GitHub
+        </button>
+      </form>
       {shown.map(async (m) => (
         <article
           key={m.id}
@@ -125,6 +130,13 @@ export default async function ReportPage({
           aria-labelledby={`issue-${m.id}`}
         >
           <div className="row">
+            <input
+              type="checkbox"
+              name="ids"
+              value={m.id}
+              form="bulk-export"
+              aria-label={`Select ${m.title}`}
+            />
             <SeverityBadge severity={m.severity} />
             <strong id={`issue-${m.id}`}>
               <Link href={`/runs/${id}/issues/${m.id}`}>{m.title}</Link>
@@ -134,7 +146,9 @@ export default async function ReportPage({
               {m.personas.join(', ')}
             </span>
           </div>
-          <p>{m.detail}</p>
+          <p>
+            {m.detail} <Link href={`/runs/${id}/export?ids=${m.id}`}>Create GitHub issue</Link>
+          </p>
           <div className="grid">
             {await Promise.all(
               m.evidence.map(async (e) => {

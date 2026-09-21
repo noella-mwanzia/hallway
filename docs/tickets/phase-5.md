@@ -50,10 +50,16 @@ The hard part of this phase: deciding whether two runs found "the same issue".
 - [ ] The gate, demonstrated on demo-buggy's own repo
 
 ### HW-505 · Export to GitHub Issues
-**Size:** S · **Depends on:** HW-405 · **Status:** todo
+**Size:** S · **Depends on:** HW-405 · **Status:** done
 
 **Scope**
 - From the report page, "Create issue" opens a GitHub issue with steps to reproduce, the screenshot and a replay link. Bulk export of selected issues.
 
 **Acceptance**
-- [ ] An exported issue has enough detail to reproduce the problem without opening Hallway
+- [x] An exported issue has enough detail to reproduce the problem without opening Hallway
+
+**Notes**
+- Report page: "Create GitHub issue" on each issue, and checkboxes + "Export selected to GitHub" for bulk export, leading to `/runs/<id>/export?ids=…&repo=owner/name`.
+- `src/lib/export.ts` builds each issue: severity, category, who hit it, the merged detail, **where** (page URL), numbered **steps to reproduce** (the first persona's actions up to the moment, from the step log), each persona's own words, the screenshot (signed link, 7 days) and links to the exact replay moment and the full report.
+- Export opens GitHub's own prefilled "new issue" page (`/issues/new?title&body`); the person reviews and files it. Hallway never creates issues itself. The full text is also shown to copy; very long bodies are trimmed in the URL only.
+- Tests: `apps/web/test/export.test.ts` (2: the body has where, steps, quotes, screenshot, replay link; the URL is GitHub's new-issue page with the right title/body and a length cap); `pages.spec.ts`: single and bulk export from the seeded report, with the repository set in the page.

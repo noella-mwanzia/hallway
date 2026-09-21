@@ -93,3 +93,26 @@ test('replay: two clicks from an issue to the exact step, and ←/→ to step th
   await page.keyboard.press('ArrowRight');
   await expect(page.getByRole('heading', { name: /Step 3: finish/ })).toBeVisible();
 });
+
+test('export to GitHub: one issue or a selection, as prefilled new-issue links', async ({
+  page,
+}) => {
+  await page.goto(`/runs/${RUN}/report`);
+  await page.getByRole('link', { name: 'Create GitHub issue' }).first().click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Export 1 issue(s) to GitHub');
+  await page.getByLabel('Repository (owner/name)').fill('acme/tasklet');
+  await page.getByRole('button', { name: 'Use this repository' }).click();
+  const link = page.getByRole('link', { name: 'Open in GitHub' });
+  const href = new URL((await link.getAttribute('href'))!);
+  expect(href.origin + href.pathname).toBe('https://github.com/acme/tasklet/issues/new');
+  expect(href.searchParams.get('title')).toBe('[blocker] Sign up button needs a double click');
+  const body = href.searchParams.get('body')!;
+  expect(body).toContain('### Steps to reproduce');
+  expect(body).toContain('**Where:** http://localhost:4100/signup');
+  expect(body).toContain('/replay/impatient-mobile?step=3');
+
+  await page.goto(`/runs/${RUN}/report`);
+  for (const box of await page.getByRole('checkbox', { name: /^Select / }).all()) await box.check();
+  await page.getByRole('button', { name: 'Export selected to GitHub' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Export 2 issue(s) to GitHub');
+});
