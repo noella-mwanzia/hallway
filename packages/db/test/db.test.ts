@@ -113,3 +113,27 @@ describe('database (PGlite stand-in for Neon)', () => {
       expect(sql).toContain(`CREATE TABLE "${t}"`);
   });
 });
+
+describe('custom personas (HW-407)', () => {
+  it('saves, updates, lists and rejects invalid profiles', async () => {
+    const p = Persona.parse({
+      id: 'my-user',
+      name: 'My user',
+      summary: 's',
+      personality: 'A custom persona made in the dashboard for this test.',
+      constraints: { viewport: { width: 400, height: 800 } },
+    });
+    await repo.saveCustomPersona(p);
+    await repo.saveCustomPersona({ ...p, name: 'Renamed' });
+    expect((await repo.listCustomPersonas()).map((x) => x.name)).toEqual(['Renamed']);
+    await expect(
+      repo.saveCustomPersona({
+        ...p,
+        constraints: { ...p.constraints, viewport: { width: 10, height: 10 } },
+      }),
+    ).rejects.toThrow();
+    expect((await repo.getCustomPersona('my-user'))?.constraints.viewport.width).toBe(400);
+    await repo.deleteCustomPersona('my-user');
+    expect(await repo.listCustomPersonas()).toEqual([]);
+  });
+});

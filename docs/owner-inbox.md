@@ -50,6 +50,7 @@ Commands the owner runs with their own API key (`HALLWAY_LIVE=1`). Each one says
    # then the same with --cast default plus 4 more ids (10 personas) for HW-307
    ```
    Gate: the 5-persona run finishes in under 10 minutes, steps and issues are in Neon, artifacts in R2, and the report merges duplicates. Record time and cost per run in `evals/<date>-load.md` (template in HW-307's notes). Roughly $2–$5 for 5 personas, $4–$10 for 10.
+10. **HW-408 / Phase 4 gate: first-user test with two real people.** Script, tasks and observation sheet in `docs/first-user-test.md` (about 30 minutes per person; free offline, or ≈ $1–$2 per person with live personas). Fix or ticket any blockers.
 
 ## Accounts to create
 
@@ -61,6 +62,8 @@ Commands the owner runs with their own API key (`HALLWAY_LIVE=1`). Each one says
 
 Choices made during the build. Change any you disagree with.
 
+- **Open question 2, hosted browsers:** stay self-hosted with a CDP-screencast live view; Browserbase (~$20/month at 100 runs) would weaken the redirect-proof allowlist (DECISIONS.md 018, `docs/hw-401-browserbase.md`).
+- **Dashboard styling:** plain CSS with light/dark tokens instead of Tailwind + shadcn/ui (DECISIONS.md 017).
 - **Open question 1, second test target:** Parcelly (`apps/parcel-tracker`, built here with its own 8-issue key) instead of Tally/Folio, which are read-only to me; a Tally/Folio key and run are yours if you want them (DECISIONS.md 016).
 - **HW-205, persona model:** the default model stays until your paired evals show Sonnet 5.5 within 5 points on recall and precision (rule in DECISIONS.md 015).
 - **Open question 4, sign-in for target apps:** test credentials per run (typed by a tool, never shown to the model, redacted everywhere) plus an optional saved `storageState`. DECISIONS.md 014.

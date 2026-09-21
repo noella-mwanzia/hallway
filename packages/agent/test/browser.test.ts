@@ -215,3 +215,15 @@ describe('LocalPlaywrightSession', () => {
     expect((await stat(out.videoPath!)).size).toBeGreaterThan(0);
   }, 30_000);
 });
+
+describe('BrowserbaseSession (HW-401 spike, never connects here)', () => {
+  it('refuses to start without Browserbase credentials, before any network call', async () => {
+    const { BrowserbaseSession, BrowserbaseRefusedError } = await import('../src/browser');
+    await expect(
+      BrowserbaseSession.start(
+        { constraints: desktop, allowlist: ['example.com'], blockPaymentUrls: true },
+        {},
+      ),
+    ).rejects.toThrow(BrowserbaseRefusedError);
+  });
+});

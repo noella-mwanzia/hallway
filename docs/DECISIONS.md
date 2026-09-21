@@ -49,3 +49,9 @@ HW-205 needs live numbers, which are the owner's to run. Rule for the decision: 
 
 ## 016: Second test target: Parcelly now, Tally/Folio by the owner (2026-08-31)
 Open question 1. Tally and Folio live in their own repos, so a local build isn't part of this one, and public sites would mean pointing personas at domains we don't own. The second target is Parcelly (`apps/parcel-tracker`): a separate, framework-free app with its own 8-issue answer key, written before any tuning, to catch overfitting to demo-buggy. When the owner runs a local Tally or Folio build, add a hand-written key and run `hallway eval --key <key> --url <local url>`; the report shows every target side by side.
+
+## 017: Dashboard styling: plain CSS tokens, no Tailwind/shadcn (2026-09-11)
+HW-402 suggested Tailwind + shadcn/ui. The dashboard is a handful of tables, cards and forms; plain CSS with custom properties gives light/dark mode and consistent components without a build plugin or generated component code to maintain. Revisit if the UI grows a design system.
+
+## 018: Hosted browsers: stay self-hosted; live view by CDP screencast (2026-09-14)
+Open question 2 (HW-401, details in `docs/hw-401-browserbase.md`). Browserbase would cost about $20/month at 100 runs, but we couldn't keep the DNS-level allowlist (decision 013) there, and the self-hosted path needs no new vendor. Live view is built on CDP screencast frames sent over SSE. A `BrowserbaseSession` spike sits behind the same interface for later.

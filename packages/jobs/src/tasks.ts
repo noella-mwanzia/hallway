@@ -1,6 +1,7 @@
 import {
   HeuristicSynthesizer,
   runPersonaToDir,
+  type BrowserSession,
   type ModelClient,
   type Synthesizer,
 } from '@hallway/agent';
@@ -16,6 +17,12 @@ export interface JobDeps {
   rootDir: string;
   modelFor: (persona: Persona) => ModelClient;
   synthesizer?: Synthesizer;
+  /** Live view: called when a persona's browser is up; return a stop function. */
+  onPersonaSession?: (
+    runId: string,
+    personaKey: string,
+    session: BrowserSession,
+  ) => Promise<(() => Promise<void>) | void>;
 }
 
 export interface OrchestratePayload {
@@ -92,6 +99,12 @@ export async function personaRun(
       rootDir: deps.rootDir,
       ...(deps.store ? { store: deps.store } : {}),
       recorders: [recorder],
+      ...(deps.onPersonaSession
+        ? {
+            onSession: (session: BrowserSession) =>
+              deps.onPersonaSession!(runId, personaKey, session),
+          }
+        : {}),
     });
   } catch (e) {
     // The agent turns every model/browser problem into an outcome; reaching here means the

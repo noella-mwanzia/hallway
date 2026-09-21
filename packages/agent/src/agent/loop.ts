@@ -63,6 +63,10 @@ export interface RunPersonaOptions {
   session?: BrowserSession;
   /** Clock, for tests. */
   now?: () => number;
+  /** Called once the browser is up (live view). May return a cleanup run when the session ends. */
+  onSession?: (
+    session: BrowserSession,
+  ) => Promise<(() => Promise<void>) | void> | (() => Promise<void>) | void;
 }
 
 export interface PersonaRunResult {
@@ -122,6 +126,7 @@ export async function runPersona(opts: RunPersonaOptions): Promise<PersonaRunRes
       ...(opts.headed ? { headed: true } : {}),
       ...(config.storageState ? { storageState: config.storageState } : {}),
     }));
+  const stopLive = await Promise.resolve(opts.onSession?.(session)).catch(() => undefined);
   const snapshotter = new PageSnapshotter(session.page);
   const toolbox = new Toolbox({
     session,
@@ -345,6 +350,7 @@ export async function runPersona(opts: RunPersonaOptions): Promise<PersonaRunRes
       };
     log(`stopped: ${outcome.reason}`);
   } finally {
+    if (stopLive) await stopLive().catch(() => undefined);
     if (ownSession) artifacts = await session.close();
   }
 

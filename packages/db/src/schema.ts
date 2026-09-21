@@ -132,3 +132,12 @@ export type RunRow = typeof runs.$inferSelect;
 export type PersonaRow = typeof personas.$inferSelect;
 export type StepRow = typeof steps.$inferSelect;
 export type IssueRow = typeof issues.$inferSelect;
+
+/** Custom personas made in the dashboard (HW-407). Built-ins live in packages/agent/personas. */
+export const customPersonas = pgTable('custom_personas', {
+  id: text('id').primaryKey(),
+  profile: jsonb('profile_json').$type<Persona>().notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+export type CustomPersonaRow = typeof customPersonas.$inferSelect;

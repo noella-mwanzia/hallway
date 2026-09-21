@@ -25,6 +25,9 @@
     },
     "demo-buggy#typecheck": {
       "dependsOn": ["^build", "build"]
+    },
+    "web#typecheck": {
+      "dependsOn": ["^build", "build"]
     }
   }
 }
