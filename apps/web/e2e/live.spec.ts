@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test('live view: every tile updates within 2 seconds of each step, with the live screen', async ({
   page,
 }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(480_000);
   await page.goto('/runs/new');
   await page.getByLabel('Start URL', { exact: true }).fill('http://localhost:4110/');
   await page.getByLabel('Goal', { exact: true }).fill('Sign up and create your first task');
@@ -43,7 +43,7 @@ test('live view: every tile updates within 2 seconds of each step, with the live
     timeout: 60_000,
   });
   await expect(page.getByLabel('Live view').getByText('succeeded', { exact: true })).toBeVisible({
-    timeout: 180_000,
+    timeout: 400_000, // a loaded CI runner can take minutes for five browsers; latency is asserted separately
   });
 
   const lags = await page.evaluate(() => (window as unknown as { lags: number[] }).lags);

@@ -8,6 +8,10 @@ export default function LiveRun({ runId, initial }: { runId: string; initial: Ru
   const [state, setState] = useState(initial);
   const [shots, setShots] = useState<Record<string, string>>({});
   const [open, setOpen] = useState<string | null>(null);
+  // Fallback: when the page refreshes with newer server data (e.g. the stream dropped), use it.
+  useEffect(() => {
+    setState((cur) => (JSON.stringify(cur) === JSON.stringify(initial) ? cur : initial));
+  }, [initial]);
 
   useEffect(() => {
     if (['succeeded', 'failed', 'cancelled'].includes(initial.status)) return;
