@@ -37,6 +37,10 @@ From a fresh clone of `phase-4`: `pnpm install --frozen-lockfile`, then `pnpm tu
 - **No auth yet.** Anyone who can reach the dashboard can start runs: Phase 6 (HW-601/602) adds accounts and domain verification. Don't expose it before then.
 - **CI time:** about 4–5 minutes, almost all in real build/test work (installs ≈ 30 s). Trimming would mean dropping tests, so it stays.
 
+## Addendum: GitHub CI on the merge
+
+The first CI run of the merged `main` (45731863335) failed in `web:e2e`: the live-view test's 5-persona run didn't reach `succeeded` within 180 s, because on the runner every test suite ran at once (unit tests took ~10× longer than locally). It also showed a real weakness: if the live stream dropped, the page's periodic refresh couldn't recover the tiles, because `LiveRun` ignored new server data after mounting. Fixed on `phase-4`: `LiveRun` adopts fresh server state; CI runs the e2e suites in their own step after the unit tests (no tests removed); the live test allows 400 s for the run to finish while keeping the 2 s latency assertion. Re-pushed.
+
 ## Verdict
 
 **Go.** Every Phase 4 ticket is done except HW-408, which is `blocked (owner)` with its kit ready. The gate's mechanics are met and tested end to end; the newcomer part is queued for the owner. Merge `phase-4` into `main` with `--no-ff`, push `main`, then cut `phase-5`.

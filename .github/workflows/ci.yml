@@ -44,4 +44,7 @@ jobs:
       - name: Install Playwright Chromium
         run: pnpm --filter demo-buggy exec playwright install --with-deps chromium
 
-      - run: pnpm turbo run build lint typecheck test e2e --cache-dir=.turbo/cache
+      - run: pnpm turbo run build lint typecheck test --cache-dir=.turbo/cache
+
+      # Browser end-to-end suites after the unit tests, so they don't compete with them for the runner's CPUs.
+      - run: pnpm turbo run e2e --cache-dir=.turbo/cache
