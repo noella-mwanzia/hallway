@@ -166,7 +166,8 @@ describe('LocalPlaywrightSession', () => {
     const slow = await loadMs('slow-3g');
     // 150 KB at 50 KB/s plus 2 s latency: well over 3 s. Unthrottled: tens of ms.
     expect(slow).toBeGreaterThan(3_000);
-    expect(slow).toBeGreaterThan(fast * 10);
+    // An absolute gap, not a ratio: a busy CI runner makes even the unthrottled load slow.
+    expect(slow - fast).toBeGreaterThan(2_500);
   }, 60_000);
 
   it('applies viewport, locale, time zone and keyboard-only', async () => {
