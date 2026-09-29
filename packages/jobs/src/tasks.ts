@@ -23,6 +23,8 @@ export interface JobDeps {
     personaKey: string,
     session: BrowserSession,
   ) => Promise<(() => Promise<void>) | void>;
+  /** Called right after each step or issue is recorded (the live view pushes instead of polling). */
+  onRecorded?: (runId: string, personaKey: string) => void;
 }
 
 export interface OrchestratePayload {
@@ -99,6 +101,14 @@ export async function personaRun(
       rootDir: deps.rootDir,
       ...(deps.store ? { store: deps.store } : {}),
       recorders: [recorder],
+      ...(deps.onRecorded
+        ? {
+            observer: {
+              onStep: () => deps.onRecorded!(runId, personaKey),
+              onIssue: () => deps.onRecorded!(runId, personaKey),
+            },
+          }
+        : {}),
       ...(deps.onPersonaSession
         ? {
             onSession: (session: BrowserSession) =>

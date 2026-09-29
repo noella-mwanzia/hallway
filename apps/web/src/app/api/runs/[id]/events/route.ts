@@ -1,5 +1,5 @@
 import { hallway } from '@/lib/hallway';
-import { frameKey, frames, runState } from '@/lib/live';
+import { frameKey, frames, runEvents, runState } from '@/lib/live';
 
 export const dynamic = 'force-dynamic';
 
@@ -47,7 +47,16 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
           }
         }
         if (DONE.has(state.status) && ++doneTicks > 1) break;
-        await new Promise((r) => setTimeout(r, 400));
+        // Wake as soon as a step is recorded; otherwise check again shortly (frames, status).
+        await new Promise<void>((resolve) => {
+          const done = () => {
+            clearTimeout(t);
+            runEvents.off(`run:${id}`, done);
+            resolve();
+          };
+          const t = setTimeout(done, 400);
+          runEvents.once(`run:${id}`, done);
+        });
       }
       if (!closed) send('end', {});
       controller.close();
