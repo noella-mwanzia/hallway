@@ -48,7 +48,8 @@ export async function runState(
         tool: s.tool,
         summary: s.resultSummary.split('\n')[0] ?? '',
         thought: s.thought,
-        at: s.at.getTime(),
+        // When the step was recorded (its action finished): a tile can't show a step before that.
+        at: s.at.getTime() + (s.durationMs ?? 0),
         isError: s.isError,
       }));
       return {
