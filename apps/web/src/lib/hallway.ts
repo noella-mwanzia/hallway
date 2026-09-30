@@ -9,7 +9,7 @@ import { openDb, Repo, type DbHandle } from '@hallway/db';
 import { JobRunner, registerTasks } from '@hallway/jobs';
 import type { Persona } from '@hallway/shared';
 import { artifactStoreFromEnv, type ArtifactStore } from '@hallway/storage';
-import { frameKey, frames } from './live';
+import { frameKey, frames, runEvents } from './live';
 
 export interface Hallway {
   handle: DbHandle;
@@ -44,6 +44,7 @@ export function hallway(): Promise<Hallway> {
       store,
       rootDir: process.env.HALLWAY_RUNS_DIR ?? '.hallway/runs',
       modelFor,
+      onRecorded: (runId) => runEvents.emit(`run:${runId}`),
       // Live view: keep the latest screencast frame of every persona in memory.
       onPersonaSession: async (runId, personaKey, session) => {
         const key = frameKey(runId, personaKey);

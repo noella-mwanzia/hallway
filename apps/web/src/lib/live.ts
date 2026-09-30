@@ -1,9 +1,15 @@
 import type { ScreencastFrame } from '@hallway/agent';
+import { EventEmitter } from 'node:events';
 import type { Repo } from '@hallway/db';
 
 /** Latest screencast frame per persona of each run, in this server process (decision 018). */
 const g = globalThis as unknown as { __hallwayFrames?: Map<string, ScreencastFrame> };
 export const frames: Map<string, ScreencastFrame> = (g.__hallwayFrames ??= new Map());
+const ge = globalThis as unknown as { __hallwayRunEvents?: EventEmitter };
+/** Emits `run:<id>` whenever a step or issue of that run is recorded. */
+export const runEvents: EventEmitter = (ge.__hallwayRunEvents ??=
+  new EventEmitter().setMaxListeners(0));
+
 export const frameKey = (runId: string, personaKey: string) => `${runId}/${personaKey}`;
 
 export interface TileStep {
