@@ -1,15 +1,20 @@
 import { DEFAULT_RUNS_DIR, listBuiltinPersonas, loadPersona, newRunId } from '@hallway/agent';
 import { openDb, Repo, type DbHandle } from '@hallway/db';
-import { JobRunner, registerTasks } from '@hallway/jobs';
+import { createScenarioRun, JobRunner, registerTasks } from '@hallway/jobs';
 import { Report, Step, type Issue, type Persona } from '@hallway/shared';
 import { artifactStoreFromEnv } from '@hallway/storage';
 import { c, issueLine, outcomeText, stepLine } from '../output';
 import { evalModelFor } from './eval';
 import { buildConfig, type RunCommandOptions } from './run';
 
-export interface RemoteRunOptions extends Omit<RunCommandOptions, 'persona'> {
-  /** `default` (all built-in personas) or comma-separated ids/files. */
+export interface RemoteRunOptions extends Omit<RunCommandOptions, 'persona' | 'url' | 'goal'> {
+  url?: string;
+  goal?: string;
+  /** `default` (all built-in personas) or comma-separated ids/files. Ignored with `scenario`. */
   cast: string;
+  /** Run a saved scenario by name instead (HW-501), with template values such as preview_url. */
+  scenario?: string;
+  vars?: Record<string, string>;
   /** Database URL; defaults to DATABASE_URL or the local PGlite folder. */
   db?: string;
   pollMs?: number;
@@ -35,10 +40,28 @@ export async function remoteRunCommand(
   const h = handle ?? (await openDb(opts.db ? { url: opts.db } : {}));
   await h.migrate();
   const repo = new Repo(h.db);
-  const cast = resolveCast(opts.cast);
-  const config = buildConfig({ ...opts, persona: cast[0]!.id });
-  const runId = opts.runId ?? newRunId();
-  await repo.createRun({ id: runId, config, personas: cast });
+  let runId: string;
+  let config;
+  let cast: { id: string }[];
+  if (opts.scenario) {
+    const created = await createScenarioRun(
+      repo,
+      opts.scenario,
+      opts.vars ?? {},
+      opts.runId ? { runId: opts.runId } : {},
+    );
+    runId = created.runId;
+    config = created.config;
+    cast = (await repo.getRun(runId))!.personas.map((p) => ({ id: p.personaKey }));
+  } else {
+    const personas = resolveCast(opts.cast);
+    cast = personas;
+    if (!opts.url || !opts.goal)
+      throw new Error('--url and --goal are required without --scenario.');
+    config = buildConfig({ ...opts, url: opts.url, goal: opts.goal, persona: personas[0]!.id });
+    runId = opts.runId ?? newRunId();
+    await repo.createRun({ id: runId, config, personas });
+  }
   const { modelFor, offline, label } = evalModelFor();
   out(`${c.bold('Hallway')} · ${cast.length} personas → ${config.url} · run ${runId}`);
   out(

@@ -12,7 +12,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import type { Persona, PersonaOutcome, Report, RunConfig, Usage } from '@hallway/shared';
+import type { Persona, PersonaOutcome, Report, RunConfig, Scenario, Usage } from '@hallway/shared';
 
 export const runStatus = pgEnum('run_status', [
   'queued',
@@ -38,6 +38,8 @@ export const runs = pgTable(
   {
     id: text('id').primaryKey(),
     appId: uuid('app_id').references(() => apps.id, { onDelete: 'set null' }),
+    /** The saved scenario this run came from, if any (HW-501). */
+    scenarioName: text('scenario_name'),
     url: text('url').notNull(),
     goal: text('goal').notNull(),
     status: runStatus('status').notNull().default('queued'),
@@ -141,3 +143,13 @@ export const customPersonas = pgTable('custom_personas', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 export type CustomPersonaRow = typeof customPersonas.$inferSelect;
+
+/** Saved scenarios (HW-501). */
+export const scenarios = pgTable('scenarios', {
+  name: text('name').primaryKey(),
+  spec: jsonb('spec_json').$type<Scenario>().notNull(),
+  baselineRunId: text('baseline_run_id'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+export type ScenarioRow = typeof scenarios.$inferSelect;

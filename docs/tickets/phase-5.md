@@ -5,14 +5,20 @@
 ---
 
 ### HW-501 · Saved scenarios
-**Size:** S · **Depends on:** HW-403 · **Status:** todo
+**Size:** S · **Depends on:** HW-403 · **Status:** done
 
 **Scope**
 - Save a URL, goal, cast and limits as a named scenario. Re-run with one click or via the API.
 - The URL can be a template (`{{preview_url}}`) for CI
 
 **Acceptance**
-- [ ] A scenario re-runs from the UI and from the CLI by name
+- [x] A scenario re-runs from the UI and from the CLI by name
+
+**Notes**
+- `Scenario` schema in `@hallway/shared` (name, URL that may hold `{{placeholders}}`, goal, cast ids, extra allowed domains, partial limits) and `renderTemplate()` (refuses unfilled placeholders). Stored in a new `scenarios` table with an optional baseline run (for HW-502); runs remember their `scenario_name` (migration `0002_scenarios.sql`).
+- `createScenarioRun()` in `@hallway/jobs` (shared by UI, CLI and later the API): fills the template, resolves built-in and custom personas, adds the start URL's host to the allowlist, creates the run linked to the scenario.
+- UI: `/scenarios` lists scenarios with **Run now** (asks for the preview URL when the scenario is a template) and a form to create one. CLI: `hallway run --scenario <name> [--var preview_url=…]` (HW-503 moves it onto the public API).
+- Tests: `packages/shared` (template rendering), `packages/jobs/test/scenario.test.ts` (run from scenario: URL, allowlist, limits merged with defaults, link to scenario; clear errors), `packages/cli/test/remote.test.ts` (by name from the CLI against demo-buggy), `apps/web/e2e/scenarios.spec.ts` (create in the UI, Run now with a preview URL, run succeeds).
 
 ### HW-502 · Issue fingerprinting + regression diff
 **Size:** L · **Depends on:** HW-305, HW-501 · **Status:** todo

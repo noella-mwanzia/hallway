@@ -1,5 +1,15 @@
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
-import { Issue, Persona, PersonaOutcome, Report, RunConfig, Step, Usage } from '@hallway/shared';
+import {
+  Issue,
+  Persona,
+  PersonaOutcome,
+  Report,
+  RunConfig,
+  Scenario,
+  Step,
+  Usage,
+  type ScenarioInput,
+} from '@hallway/shared';
 import type { HallwayDb } from './client';
 import {
   apps,
@@ -7,9 +17,11 @@ import {
   issues,
   personas,
   runs,
+  scenarios,
   steps,
   type PersonaRow,
   type RunRow,
+  type ScenarioRow,
 } from './schema';
 
 /**
@@ -28,6 +40,7 @@ export class Repo {
     id: string;
     config: RunConfig;
     appId?: string;
+    scenarioName?: string;
     personas: Persona[];
   }): Promise<{ run: RunRow; personas: PersonaRow[] }> {
     const config = RunConfig.parse(input.config);
@@ -37,6 +50,7 @@ export class Repo {
         .insert(runs)
         .values({
           id: input.id,
+          ...(input.scenarioName ? { scenarioName: input.scenarioName } : {}),
           url: config.url,
           goal: config.goal,
           config,
@@ -270,6 +284,32 @@ export class Repo {
 
   async deleteCustomPersona(id: string) {
     await this.db.delete(customPersonas).where(eq(customPersonas.id, id));
+  }
+
+  async saveScenario(spec: ScenarioInput): Promise<Scenario> {
+    const s = Scenario.parse(spec);
+    await this.db
+      .insert(scenarios)
+      .values({ name: s.name, spec: s })
+      .onConflictDoUpdate({ target: scenarios.name, set: { spec: s, updatedAt: new Date() } });
+    return s;
+  }
+
+  async getScenario(name: string): Promise<ScenarioRow | undefined> {
+    const [row] = await this.db.select().from(scenarios).where(eq(scenarios.name, name));
+    return row ? { ...row, spec: Scenario.parse(row.spec) } : undefined;
+  }
+
+  listScenarios() {
+    return this.db.select().from(scenarios).orderBy(asc(scenarios.name));
+  }
+
+  /** The run new runs of this scenario are compared against (HW-502). */
+  async setScenarioBaseline(name: string, runId: string | null) {
+    await this.db
+      .update(scenarios)
+      .set({ baselineRunId: runId, updatedAt: new Date() })
+      .where(eq(scenarios.name, name));
   }
 
   async addRunCost(runId: string) {

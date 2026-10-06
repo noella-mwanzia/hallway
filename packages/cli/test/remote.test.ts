@@ -54,3 +54,37 @@ describe('hallway run --cast … --remote (HW-306)', () => {
     await h.close();
   }, 180_000);
 });
+
+describe('hallway run --scenario <name> (HW-501)', () => {
+  it('re-runs a saved scenario by name from the CLI, filling {{preview_url}}', async () => {
+    const h = await openDb({ url: 'memory://' });
+    await h.migrate();
+    const repo = new Repo(h.db);
+    await repo.saveScenario({
+      name: 'demo-signup',
+      url: '{{preview_url}}/',
+      goal: 'Sign up',
+      personas: ['careful-first-timer'],
+    });
+    let printed = '';
+    const r = await remoteRunCommand(
+      {
+        cast: 'default',
+        scenario: 'demo-signup',
+        vars: { preview_url: app.url },
+        runId: 'scn-1',
+        out: await mkdtemp(join(tmpdir(), 'hallway-scn-')),
+        pollMs: 100,
+      },
+      (s) => void (printed += `${s}\n`),
+      h,
+    );
+    expect(r.status).toBe('succeeded');
+    expect((await repo.getRun('scn-1'))?.run).toMatchObject({
+      scenarioName: 'demo-signup',
+      url: `${app.url}/`,
+    });
+    expect(printed).toMatch(/careful-first-timer\s+0 navigate /);
+    await h.close();
+  }, 180_000);
+});

@@ -15,6 +15,13 @@
       "when": 1795653687260,
       "tag": "0001_custom_personas",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795656641387,
+      "tag": "0002_scenarios",
+      "breakpoints": true
     }
   ]
 }

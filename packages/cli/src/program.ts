@@ -28,14 +28,20 @@ export function buildProgram(): Command {
   program
     .command('run')
     .description('Run one persona against a URL and write issues, steps, screenshots and a trace.')
-    .requiredOption('--url <url>', 'where the persona starts')
-    .requiredOption('--goal <goal>', 'what the persona is trying to do')
+    .option('--url <url>', 'where the persona starts')
+    .option('--goal <goal>', 'what the persona is trying to do')
     .option('--persona <id|file>', 'built-in persona id or a persona .yaml file')
     .option(
       '--cast <ids>',
       '"default" (all built-in personas) or comma-separated ids; runs as an orchestrated job',
     )
     .option('--remote', 'start the run on the job runner and follow it from the database')
+    .option('--scenario <name>', 'run a saved scenario by name (implies --remote)')
+    .option(
+      '--var <key=value>',
+      'scenario template value, e.g. preview_url=https://… (repeatable)',
+      collect,
+    )
     .option(
       '--allow <domain>',
       'extra allowed domain (repeatable); the start URL’s host is always allowed',
@@ -51,6 +57,20 @@ export function buildProgram(): Command {
     .option('--run-id <id>', 'name the run folder')
     .option('--script <fixture.json>', 'offline only: play a hand-written FakeModel fixture')
     .action(async (opts) => {
+      if (opts.scenario) {
+        const vars = Object.fromEntries(
+          (opts.var ?? []).map((kv: string) => [
+            kv.slice(0, kv.indexOf('=')),
+            kv.slice(kv.indexOf('=') + 1),
+          ]),
+        );
+        await remoteRunCommand({ ...opts, cast: 'default', scenario: opts.scenario, vars });
+        return;
+      }
+      if (!opts.url || !opts.goal)
+        throw new Error(
+          '--url and --goal are required (or run a saved scenario with --scenario <name>).',
+        );
       if (opts.remote || opts.cast) {
         await remoteRunCommand({ ...opts, cast: opts.cast ?? opts.persona ?? 'default' });
         return;
