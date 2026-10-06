@@ -18,4 +18,9 @@ test('a scenario saved in the UI re-runs with one click (with a preview URL)', a
     timeout: 200_000,
   });
   await expect(page.getByRole('link', { name: 'http://localhost:4110/' })).toBeVisible();
+  // Make it the baseline the next runs are compared with (HW-502).
+  await page.reload();
+  const cmp = page.getByRole('region', { name: 'Comparison' });
+  await cmp.getByRole('button', { name: 'Use this run as the baseline' }).click();
+  await expect(cmp.getByText('This run is the baseline.')).toBeVisible();
 });

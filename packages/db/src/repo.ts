@@ -14,6 +14,7 @@ import type { HallwayDb } from './client';
 import {
   apps,
   customPersonas,
+  dismissals,
   issues,
   personas,
   runs,
@@ -310,6 +311,26 @@ export class Repo {
       .update(scenarios)
       .set({ baselineRunId: runId, updatedAt: new Date() })
       .where(eq(scenarios.name, name));
+  }
+
+  async addDismissal(d: {
+    scenarioName: string;
+    title: string;
+    category: string;
+    route: string;
+    reason: 'wont_fix' | 'false_positive';
+    note?: string;
+  }) {
+    const [row] = await this.db.insert(dismissals).values(d).returning();
+    return row!;
+  }
+
+  listDismissals(scenarioName: string) {
+    return this.db
+      .select()
+      .from(dismissals)
+      .where(eq(dismissals.scenarioName, scenarioName))
+      .orderBy(asc(dismissals.createdAt));
   }
 
   async addRunCost(runId: string) {

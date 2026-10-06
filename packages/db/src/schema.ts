@@ -153,3 +153,20 @@ export const scenarios = pgTable('scenarios', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 export type ScenarioRow = typeof scenarios.$inferSelect;
+
+/** "Won't fix" / "false positive" decisions that carry across runs of a scenario (HW-502). */
+export const dismissals = pgTable(
+  'dismissals',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    scenarioName: text('scenario_name').notNull(),
+    title: text('title').notNull(),
+    category: text('category').notNull(),
+    route: text('route').notNull(),
+    reason: text('reason').$type<'wont_fix' | 'false_positive'>().notNull(),
+    note: text('note'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('dismissals_scenario_idx').on(t.scenarioName)],
+);
+export type DismissalRow = typeof dismissals.$inferSelect;

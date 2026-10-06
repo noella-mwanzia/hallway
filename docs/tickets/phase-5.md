@@ -21,7 +21,7 @@
 - Tests: `packages/shared` (template rendering), `packages/jobs/test/scenario.test.ts` (run from scenario: URL, allowlist, limits merged with defaults, link to scenario; clear errors), `packages/cli/test/remote.test.ts` (by name from the CLI against demo-buggy), `apps/web/e2e/scenarios.spec.ts` (create in the UI, Run now with a preview URL, run succeeds).
 
 ### HW-502 · Issue fingerprinting + regression diff
-**Size:** L · **Depends on:** HW-305, HW-501 · **Status:** todo
+**Size:** L · **Depends on:** HW-305, HW-501 · **Status:** done
 
 The hard part of this phase: deciding whether two runs found "the same issue".
 
@@ -31,8 +31,15 @@ The hard part of this phase: deciding whether two runs found "the same issue".
 - Dismissing an issue (won't fix / false positive) persists across runs
 
 **Acceptance**
-- [ ] Two runs of buggy mode back to back give ≤ 1 issue falsely labelled `new`
-- [ ] Turning one bug off in demo-buggy shows exactly that bug as `fixed`
+- [x] Two runs of buggy mode back to back give ≤ 1 issue falsely labelled `new`
+- [x] Turning one bug off in demo-buggy shows exactly that bug as `fixed`
+
+**Notes**
+- `packages/eval/src/regression.ts`: a fingerprint per merged issue: normalised route (ids replaced), category, normalised title words (stop words dropped, light stemming), with a stable key. `similarity()` weighs title overlap, same page and same category. `compareRuns()` matches baseline and current issues **one-to-one, strongest pairs first**: clear matches (≥ 0.75) directly; unclear ones (≥ 0.4, same page and category) go to a `Tiebreaker` (`ModelTiebreaker`: one structured-output call, effort low, live; `HeuristicTiebreaker` offline: overlap of title + detail words on the same page). Unmatched current issues are `new`, unmatched baseline issues `fixed`; an unclear pair the tiebreaker rejects stays `new` (a duplicate beats a hidden regression).
+- Dismissals: a `dismissals` table (migration `0003`), per scenario, "won't fix" or "false positive"; a matching issue in any later run is labelled `dismissed` instead of `new`.
+- `compareRun(repo, runId)` in `@hallway/jobs` compares a run with its scenario's baseline (or an explicit one). Run page: "Compared with the baseline" (counts and each issue's label), "Use this run as the baseline", and "Dismiss" with a reason.
+- Acceptance, offline: `packages/jobs/test/regression.test.ts` runs a scripted "detective" against built demo-buggy. It really checks the app (a single click on Sign up, unnamed buttons in the logged-in task list, whether Save keeps a change) and reports what it observes, worded one of two ways. (1) Two buggy runs with different wording: all 3 issues `still present` via the tiebreaker, **0 falsely new**. (2) With `-double-click-signup`, against the all-bugs baseline: exactly `{new 0, still present 2, fixed 1}` and the fixed one is the sign-up bug. (3) A dismissal carries into a later run. The live tiebreaker's accuracy rides on the owner's evals.
+- `apps/web/e2e/scenarios.spec.ts` sets a scenario run as the baseline from the UI.
 
 ### HW-503 · API + API keys
 **Size:** M · **Depends on:** HW-501 · **Status:** todo

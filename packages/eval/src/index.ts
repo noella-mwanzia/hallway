@@ -6,3 +6,4 @@ export * from './cast';
 export * from './run-eval';
 export * from './report';
 export * from './experiment';
+export * from './regression';
