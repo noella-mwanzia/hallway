@@ -46,6 +46,9 @@ jobs:
 
       - run: pnpm turbo run build lint typecheck test --cache-dir=.turbo/cache
 
+      - name: The committed GitHub Action bundle is up to date
+        run: git diff --exit-code -- packages/action/dist
+
       # Browser end-to-end suites after the unit tests, so they don't compete with them for the runner's CPUs.
       # One suite at a time: both include timing assertions.
       - run: pnpm turbo run e2e --concurrency=1 --cache-dir=.turbo/cache

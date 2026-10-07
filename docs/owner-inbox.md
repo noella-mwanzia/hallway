@@ -51,6 +51,7 @@ Commands the owner runs with their own API key (`HALLWAY_LIVE=1`). Each one says
    ```
    Gate: the 5-persona run finishes in under 10 minutes, steps and issues are in Neon, artifacts in R2, and the report merges duplicates. Record time and cost per run in `evals/<date>-load.md` (template in HW-307's notes). Roughly $2–$5 for 5 personas, $4–$10 for 10.
 10. **HW-408 / Phase 4 gate: first-user test with two real people.** Script, tasks and observation sheet in `docs/first-user-test.md` (about 30 minutes per person; free offline, or ≈ $1–$2 per person with live personas). Fix or ticket any blockers.
+11. **HW-504 / Phase 5 gate: the GitHub Action comments on a real PR.** Needs a deployed dashboard reachable from GitHub (or a tunnel), a repo with preview deploys (e.g. demo-buggy on Vercel), a saved scenario with `{{preview_url}}`, an API key stored as the `HALLWAY_API_KEY` secret, and `docs/examples/hallway-pr.yml` in that repo. Open a PR: one comment with only new issues should appear; push again and it should update in place. Turn a bug off in a second PR to see it listed as fixed. Live persona costs as in item 4 (≈ $0.30–$1 per persona).
 
 ## Accounts to create
 

@@ -1,0 +1,28 @@
+{
+  "name": "@hallway/action",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsup",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@hallway/cli": "workspace:*"
+  },
+  "devDependencies": {
+    "@hallway/config": "workspace:*",
+    "@hallway/db": "workspace:*",
+    "@hallway/jobs": "workspace:*",
+    "@hallway/agent": "workspace:*",
+    "demo-buggy": "workspace:*",
+    "@types/node": "22.20.7",
+    "tsup": "8.5.1",
+    "typescript": "5.9.3",
+    "vitest": "3.2.7",
+    "@hallway/storage": "workspace:*"
+  }
+}

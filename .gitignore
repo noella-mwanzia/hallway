@@ -1,6 +1,8 @@
 node_modules/
 .next/
 dist/
+# The GitHub Action runs from the repo, so its bundle is committed (CI checks it's current).
+!packages/action/dist/
 .turbo/
 .env*
 !.env.example

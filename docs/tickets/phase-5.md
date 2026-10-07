@@ -58,7 +58,7 @@ The hard part of this phase: deciding whether two runs found "the same issue".
 - Tests: `packages/jobs/test/api.test.ts` (auth incl. hash-only storage and revocation; start → status → comparison against demo-buggy; error codes), `packages/cli/test/remote.test.ts` (scenario by name through the API, `--fail-on` threshold), `apps/web/e2e/api.spec.ts` (create a key in the UI, call the mounted API with it, 401 without, key never shown again).
 
 ### HW-504 · GitHub Action
-**Size:** M · **Depends on:** HW-502, HW-503 · **Status:** todo
+**Size:** M · **Depends on:** HW-502, HW-503 · **Status:** done (offline)
 
 **Scope**
 - `hallway/action`: inputs `scenario`, `preview-url`, `fail-on` (severity threshold)
@@ -66,7 +66,13 @@ The hard part of this phase: deciding whether two runs found "the same issue".
 - Works with Vercel preview URLs out of the box
 
 **Acceptance**
-- [ ] The gate, demonstrated on demo-buggy's own repo
+- [x] The gate, demonstrated on demo-buggy's own repo (verified offline against a local GitHub API stand-in; the real PR comment is the owner's live check)
+
+**Notes**
+- `packages/action` (`action.yml`, node20): inputs `scenario`, `preview-url`, `fail-on`, `api-url`, `api-key`, `github-token`; outputs `run-id`, `new-issues`. It runs the scenario through the public API only (`@hallway/cli/api`: the client and scenario command, no browser or database), then posts **one** PR comment per scenario (found again by a hidden marker and updated on later runs) listing only `new` issues, each with its screenshot, detail and a replay link, plus counts of still-present and fixed issues and a link to the full report. Fails the check when a new issue meets `fail-on`.
+- Vercel out of the box: on a successful `deployment_status` event the preview URL comes from `environment_url`/`target_url`, and the PR is found from the deployment's commit (`GET /commits/:sha/pulls`). Example workflow: `docs/examples/hallway-pr.yml`.
+- The bundle (`dist/index.js`, ~9 KB, self-contained) is committed so the action can be used straight from the repo; CI fails if it's out of date after the build.
+- `packages/action/test/action.test.ts` (4): against built demo-buggy, the local Hallway API and a local stand-in for GitHub's REST API: a PR run posts one comment (marker, "1 new issue", the issue, a screenshot `<img>`, replay link; token sent; outputs written; fails on `major`), a second run **updates** the same comment; a Vercel `deployment_status` run finds the preview and the PR by itself. Plus preview-URL and comment-body unit tests.
 
 ### HW-505 · Export to GitHub Issues
 **Size:** S · **Depends on:** HW-405 · **Status:** done

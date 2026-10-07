@@ -8,6 +8,11 @@
       "@hallway/source": "./src/index.ts",
       "types": "./src/index.ts",
       "default": "./dist/index.js"
+    },
+    "./api": {
+      "@hallway/source": "./src/api.ts",
+      "types": "./src/api.ts",
+      "default": "./dist/api.js"
     }
   },
   "scripts": {
