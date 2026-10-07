@@ -42,14 +42,20 @@ The hard part of this phase: deciding whether two runs found "the same issue".
 - `apps/web/e2e/scenarios.spec.ts` sets a scenario run as the baseline from the UI.
 
 ### HW-503 · API + API keys
-**Size:** M · **Depends on:** HW-501 · **Status:** todo
+**Size:** M · **Depends on:** HW-501 · **Status:** done
 
 **Scope**
 - REST endpoints: start a scenario run, get status, get the comparison
 - API keys per workspace, stored hashed
 
 **Acceptance**
-- [ ] The CLI and the GitHub Action use only the public API
+- [x] The CLI and the GitHub Action use only the public API
+
+**Notes**
+- `handleApi()` in `@hallway/jobs`: a framework-free `Request → Response` handler, mounted by the dashboard at `/api/v1/*` and servable from plain Node (`serveApi`, used by tests). Endpoints: `POST /api/v1/scenarios/:name/runs` (`{vars}` → 202 with run id and links), `GET /api/v1/runs/:id` (status, personas, report summary), `GET /api/v1/runs/:id/comparison` (HW-502 labels with severity, route, replay link and signed screenshot URL). Errors: 401 (no/invalid/revoked key), 400 (unknown scenario, missing template value), 404, 409 (no report yet).
+- API keys: `hw_…` (24 random bytes), `api_keys` table (migration `0004`) stores only a SHA-256 hash and a 10-character prefix; shown once on creation; revocable; last-used time recorded. Workspace is `default` until Phase 6 adds workspaces. Dashboard: Settings → API keys.
+- CLI: `hallway run --scenario <name> [--var k=v] [--api-url] [--fail-on <severity>]` now goes **only** through the API (`HallwayApi` client, `HALLWAY_API_KEY`): start, follow the personas, print the comparison, exit 1 when a new issue meets `--fail-on`. (Local `hallway run` and `--remote` still run on this machine; they aren't "the public API" paths and the ticket is about CI usage.) The GitHub Action (HW-504) uses the same client.
+- Tests: `packages/jobs/test/api.test.ts` (auth incl. hash-only storage and revocation; start → status → comparison against demo-buggy; error codes), `packages/cli/test/remote.test.ts` (scenario by name through the API, `--fail-on` threshold), `apps/web/e2e/api.spec.ts` (create a key in the UI, call the mounted API with it, 401 without, key never shown again).
 
 ### HW-504 · GitHub Action
 **Size:** M · **Depends on:** HW-502, HW-503 · **Status:** todo

@@ -6,3 +6,5 @@ export * from './commands/judge-check';
 export * from './commands/eval';
 export * from './commands/experiment';
 export * from './commands/remote';
+export * from './api-client';
+export * from './commands/scenario';

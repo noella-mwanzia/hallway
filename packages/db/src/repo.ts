@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm';
 import {
   Issue,
   Persona,
@@ -11,7 +11,9 @@ import {
   type ScenarioInput,
 } from '@hallway/shared';
 import type { HallwayDb } from './client';
+import { createHash, randomBytes } from 'node:crypto';
 import {
+  apiKeys,
   apps,
   customPersonas,
   dismissals,
@@ -333,6 +335,51 @@ export class Repo {
       .orderBy(asc(dismissals.createdAt));
   }
 
+  /** Creates an API key; the plain key is returned once and never stored. */
+  async createApiKey(
+    name: string,
+    workspaceId = 'default',
+  ): Promise<{ key: string; id: string; prefix: string }> {
+    const key = `hw_${randomBytes(24).toString('base64url')}`;
+    const prefix = key.slice(0, 10);
+    const [row] = await this.db
+      .insert(apiKeys)
+      .values({ name, workspaceId, prefix, hash: hashKey(key) })
+      .returning();
+    return { key, id: row!.id, prefix };
+  }
+
+  /** The key's row if it exists and isn't revoked (looked up by hash). */
+  async verifyApiKey(key: string) {
+    if (!/^hw_[A-Za-z0-9_-]{20,}$/.test(key)) return undefined;
+    const [row] = await this.db
+      .select()
+      .from(apiKeys)
+      .where(and(eq(apiKeys.hash, hashKey(key)), isNull(apiKeys.revokedAt)));
+    if (row)
+      await this.db.update(apiKeys).set({ lastUsedAt: new Date() }).where(eq(apiKeys.id, row.id));
+    return row;
+  }
+
+  listApiKeys(workspaceId = 'default') {
+    return this.db
+      .select({
+        id: apiKeys.id,
+        name: apiKeys.name,
+        prefix: apiKeys.prefix,
+        createdAt: apiKeys.createdAt,
+        lastUsedAt: apiKeys.lastUsedAt,
+        revokedAt: apiKeys.revokedAt,
+      })
+      .from(apiKeys)
+      .where(eq(apiKeys.workspaceId, workspaceId))
+      .orderBy(asc(apiKeys.createdAt));
+  }
+
+  async revokeApiKey(id: string) {
+    await this.db.update(apiKeys).set({ revokedAt: new Date() }).where(eq(apiKeys.id, id));
+  }
+
   async addRunCost(runId: string) {
     await this.db.execute(
       sql`update runs set cost_usd = (select coalesce(sum(cost_usd), 0) from personas where run_id = ${runId}) where id = ${runId}`,
@@ -369,4 +416,8 @@ export class Repo {
       .where(eq(issues.runId, runId))
       .orderBy(asc(issues.createdAt), asc(issues.issueKey));
   }
+}
+
+export function hashKey(key: string): string {
+  return createHash('sha256').update(key).digest('hex');
 }

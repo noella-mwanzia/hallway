@@ -170,3 +170,16 @@ export const dismissals = pgTable(
   (t) => [index('dismissals_scenario_idx').on(t.scenarioName)],
 );
 export type DismissalRow = typeof dismissals.$inferSelect;
+
+/** API keys (HW-503). Only a SHA-256 hash and a short prefix are stored; the key is shown once. */
+export const apiKeys = pgTable('api_keys', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  workspaceId: text('workspace_id').notNull().default('default'),
+  name: text('name').notNull(),
+  prefix: text('prefix').notNull(),
+  hash: text('hash').notNull().unique(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+  revokedAt: timestamp('revoked_at', { withTimezone: true }),
+});
+export type ApiKeyRow = typeof apiKeys.$inferSelect;

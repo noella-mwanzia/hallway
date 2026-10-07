@@ -5,6 +5,7 @@ import { evalCommand } from './commands/eval';
 import { experimentCommand } from './commands/experiment';
 import { judgeCheckCommand } from './commands/judge-check';
 import { remoteRunCommand } from './commands/remote';
+import { scenarioCommand } from './commands/scenario';
 import { runCommand } from './commands/run';
 
 const int = (v: string) => {
@@ -36,7 +37,18 @@ export function buildProgram(): Command {
       '"default" (all built-in personas) or comma-separated ids; runs as an orchestrated job',
     )
     .option('--remote', 'start the run on the job runner and follow it from the database')
-    .option('--scenario <name>', 'run a saved scenario by name (implies --remote)')
+    .option(
+      '--scenario <name>',
+      'run a saved scenario by name, through the API (needs HALLWAY_API_KEY)',
+    )
+    .option(
+      '--api-url <url>',
+      'Hallway API base URL (default HALLWAY_API_URL or http://localhost:3000)',
+    )
+    .option(
+      '--fail-on <severity>',
+      'with --scenario: exit 1 if a new issue is at least this severe (none, nit, minor, major, blocker)',
+    )
     .option(
       '--var <key=value>',
       'scenario template value, e.g. preview_url=https://… (repeatable)',
@@ -64,7 +76,20 @@ export function buildProgram(): Command {
             kv.slice(kv.indexOf('=') + 1),
           ]),
         );
-        await remoteRunCommand({ ...opts, cast: 'default', scenario: opts.scenario, vars });
+        // Saved scenarios go through the public API only (HW-503).
+        const apiKey = process.env.HALLWAY_API_KEY;
+        if (!apiKey)
+          throw new Error(
+            'Set HALLWAY_API_KEY (create one under Settings → API keys in the dashboard).',
+          );
+        const { failed } = await scenarioCommand({
+          scenario: opts.scenario,
+          vars,
+          apiUrl: opts.apiUrl ?? process.env.HALLWAY_API_URL ?? 'http://localhost:3000',
+          apiKey,
+          ...(opts.failOn ? { failOn: opts.failOn } : {}),
+        });
+        if (failed) process.exitCode = 1;
         return;
       }
       if (!opts.url || !opts.goal)

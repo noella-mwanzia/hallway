@@ -120,6 +120,8 @@ export interface ComparableIssue {
   severity: string;
   url?: string;
   fp: Fingerprint;
+  /** Where the first report of it happened (for replay links). */
+  first?: { personaId: string; issueId: string; stepIdx: number };
 }
 
 export class HeuristicTiebreaker implements Tiebreaker {
@@ -202,6 +204,15 @@ export function comparable(m: MergedIssue, raw: readonly Issue[]): ComparableIss
     severity: m.severity,
     ...(url ? { url } : {}),
     fp: fingerprint(m, url),
+    ...(m.evidence[0]
+      ? {
+          first: {
+            personaId: m.evidence[0].personaId,
+            issueId: m.evidence[0].issueId,
+            stepIdx: m.evidence[0].stepIdx,
+          },
+        }
+      : {}),
   };
 }
 
