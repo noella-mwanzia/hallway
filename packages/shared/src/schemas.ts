@@ -310,3 +310,34 @@ export const PersonaRunRecord = z.strictObject({
   }),
 });
 export type PersonaRunRecord = z.infer<typeof PersonaRunRecord>;
+
+// ---------------------------------------------------------------- scenarios (HW-501)
+
+/** A saved run: URL (may be a template like `{{preview_url}}`), goal, cast and limits. */
+export const Scenario = z.strictObject({
+  name: Slug,
+  url: z.string().min(1).max(2000),
+  goal: z.string().min(3).max(1000),
+  personas: z.array(z.string().min(1)).min(1),
+  /** Extra allowed domains; the start URL's host is always allowed. */
+  allowlist: z.array(DomainPattern).default([]),
+  limits: RunLimits.partial().default({}),
+});
+export type Scenario = z.infer<typeof Scenario>;
+export type ScenarioInput = z.input<typeof Scenario>;
+
+export class ScenarioTemplateError extends Error {}
+
+/** Fills `{{name}}` placeholders; throws if any is left unfilled. */
+export function renderTemplate(template: string, vars: Readonly<Record<string, string>>): string {
+  const out = template.replace(
+    /\{\{\s*([a-z_][a-z0-9_]*)\s*\}\}/gi,
+    (m, k: string) => vars[k] ?? m,
+  );
+  const missing = [...out.matchAll(/\{\{\s*([a-z_][a-z0-9_]*)\s*\}\}/gi)].map((m) => m[1]);
+  if (missing.length)
+    throw new ScenarioTemplateError(
+      `Missing value for ${missing.map((m) => `{{${m}}}`).join(', ')}.`,
+    );
+  return out;
+}

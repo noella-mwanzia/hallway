@@ -20,7 +20,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <nav aria-label="Main">
             <Link href="/runs">Runs</Link>
             <Link href="/runs/new">New run</Link>
+            <Link href="/scenarios">Scenarios</Link>
             <Link href="/personas">Personas</Link>
+            <Link href="/settings/api-keys">API keys</Link>
           </nav>
           <ThemeToggle />
         </header>

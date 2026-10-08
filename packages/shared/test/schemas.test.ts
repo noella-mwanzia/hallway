@@ -182,3 +182,20 @@ describe('defaults', () => {
     expect(Persona.safeParse({ ...persona, personallity: 'x' }).success).toBe(false);
   });
 });
+
+describe('scenarios', () => {
+  it('renders the URL template and refuses unfilled placeholders', async () => {
+    const { Scenario, renderTemplate, ScenarioTemplateError } = await import('../src');
+    const s = Scenario.parse({
+      name: 'signup-flow',
+      url: '{{preview_url}}/signup',
+      goal: 'Sign up',
+      personas: ['keyboard-only'],
+    });
+    expect(renderTemplate(s.url, { preview_url: 'https://pr-12.example.app' })).toBe(
+      'https://pr-12.example.app/signup',
+    );
+    expect(() => renderTemplate(s.url, {})).toThrow(ScenarioTemplateError);
+    expect(Scenario.safeParse({ ...s, personas: [] }).success).toBe(false);
+  });
+});

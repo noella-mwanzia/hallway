@@ -6,6 +6,7 @@ import { fmtDate, fmtDuration, fmtUsd } from '@/lib/format';
 import AutoRefresh from '../../auto-refresh';
 import { runState } from '@/lib/live';
 import LiveRun from '../live-run';
+import Comparison from './comparison';
 import { OutcomeBadge, SeverityBadge, StatusBadge } from '../../badges';
 
 export const dynamic = 'force-dynamic';
@@ -49,6 +50,10 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
       </div>
 
       <LiveRun runId={run.id} initial={live} />
+
+      {run.scenarioName && report ? (
+        <Comparison runId={run.id} scenario={run.scenarioName} />
+      ) : null}
 
       {report ? (
         <>

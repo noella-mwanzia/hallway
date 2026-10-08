@@ -1,0 +1,23 @@
+# Example workflow for an app repository (not run in this repo).
+# Runs a saved Hallway scenario against each Vercel preview and comments only new issues.
+name: Hallway
+on:
+  deployment_status:
+permissions:
+  pull-requests: write
+  issues: write
+  contents: read
+jobs:
+  hallway:
+    if: github.event.deployment_status.state == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: noella-mwanzia/hallway/packages/action@main
+        with:
+          scenario: signup-flow
+          api-url: https://hallway.example.com
+          api-key: ${{ secrets.HALLWAY_API_KEY }}
+          fail-on: major
+          # preview-url is read from the Vercel deployment; set it for other hosts:
+          # preview-url: https://my-preview.example.com

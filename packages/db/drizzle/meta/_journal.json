@@ -15,6 +15,27 @@
       "when": 1795653687260,
       "tag": "0001_custom_personas",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795656641387,
+      "tag": "0002_scenarios",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795656994190,
+      "tag": "0003_dismissals",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795657274491,
+      "tag": "0004_api_keys",
+      "breakpoints": true
     }
   ]
 }

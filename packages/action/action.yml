@@ -1,0 +1,31 @@
+name: Hallway
+description: Run a saved Hallway scenario against a pull request's preview and comment only the new usability issues.
+inputs:
+  scenario:
+    description: Name of the saved scenario to run.
+    required: true
+  preview-url:
+    description: URL of the preview deployment. Optional with Vercel (read from the deployment_status event).
+    required: false
+  fail-on:
+    description: Fail the check when a new issue is at least this severe (none, nit, minor, major, blocker).
+    required: false
+    default: none
+  api-url:
+    description: Hallway API base URL.
+    required: true
+  api-key:
+    description: Hallway API key (store it as a secret).
+    required: true
+  github-token:
+    description: Token used to post the pull request comment.
+    required: false
+    default: ${{ github.token }}
+outputs:
+  run-id:
+    description: The Hallway run id.
+  new-issues:
+    description: Number of new issues compared with the baseline.
+runs:
+  using: node20
+  main: dist/index.js

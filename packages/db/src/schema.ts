@@ -12,7 +12,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import type { Persona, PersonaOutcome, Report, RunConfig, Usage } from '@hallway/shared';
+import type { Persona, PersonaOutcome, Report, RunConfig, Scenario, Usage } from '@hallway/shared';
 
 export const runStatus = pgEnum('run_status', [
   'queued',
@@ -38,6 +38,8 @@ export const runs = pgTable(
   {
     id: text('id').primaryKey(),
     appId: uuid('app_id').references(() => apps.id, { onDelete: 'set null' }),
+    /** The saved scenario this run came from, if any (HW-501). */
+    scenarioName: text('scenario_name'),
     url: text('url').notNull(),
     goal: text('goal').notNull(),
     status: runStatus('status').notNull().default('queued'),
@@ -141,3 +143,43 @@ export const customPersonas = pgTable('custom_personas', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 export type CustomPersonaRow = typeof customPersonas.$inferSelect;
+
+/** Saved scenarios (HW-501). */
+export const scenarios = pgTable('scenarios', {
+  name: text('name').primaryKey(),
+  spec: jsonb('spec_json').$type<Scenario>().notNull(),
+  baselineRunId: text('baseline_run_id'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+export type ScenarioRow = typeof scenarios.$inferSelect;
+
+/** "Won't fix" / "false positive" decisions that carry across runs of a scenario (HW-502). */
+export const dismissals = pgTable(
+  'dismissals',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    scenarioName: text('scenario_name').notNull(),
+    title: text('title').notNull(),
+    category: text('category').notNull(),
+    route: text('route').notNull(),
+    reason: text('reason').$type<'wont_fix' | 'false_positive'>().notNull(),
+    note: text('note'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('dismissals_scenario_idx').on(t.scenarioName)],
+);
+export type DismissalRow = typeof dismissals.$inferSelect;
+
+/** API keys (HW-503). Only a SHA-256 hash and a short prefix are stored; the key is shown once. */
+export const apiKeys = pgTable('api_keys', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  workspaceId: text('workspace_id').notNull().default('default'),
+  name: text('name').notNull(),
+  prefix: text('prefix').notNull(),
+  hash: text('hash').notNull().unique(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+  revokedAt: timestamp('revoked_at', { withTimezone: true }),
+});
+export type ApiKeyRow = typeof apiKeys.$inferSelect;
