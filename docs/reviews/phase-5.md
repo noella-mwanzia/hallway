@@ -31,6 +31,10 @@ Fresh clone of `phase-5`: `pnpm install --frozen-lockfile`, `pnpm turbo run buil
 - **The Action needs a dashboard reachable from GitHub.** That means deploying the web app (with Neon/R2/Trigger.dev) or tunnelling for a first test.
 - **Fingerprints are title/route based.** Apps where the same symptom appears on many routes, or titles in other languages, will lean more on the tiebreaker.
 
+## Addendum: GitHub CI on the merge
+
+The merged `main` (45738869179) failed in `web:e2e`: the live-view latency test measured 2.8 s on GitHub's 2-CPU runner (5 browsers + dashboard + demo app). Rather than loosen the 2 s bound, the live view now does less work per update: it reads only each persona's last 40 steps and a step count instead of every step, and the screencast sends smaller, less frequent frames (480 px, every 4th frame, quality 40). Re-pushed.
+
 ## Verdict
 
 **Go.** All Phase 5 tickets are done or done (offline); live checks queued. Merge `phase-5` into `main` with `--no-ff`, push, cut `phase-6`.

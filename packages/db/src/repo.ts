@@ -401,6 +401,17 @@ export class Repo {
     return this.db.select().from(runs).orderBy(desc(runs.createdAt)).limit(limit);
   }
 
+  /** The last `n` steps, oldest first (the live view reads only these). */
+  async recentSteps(personaId: string, n: number) {
+    const rows = await this.db
+      .select()
+      .from(steps)
+      .where(eq(steps.personaId, personaId))
+      .orderBy(desc(steps.idx))
+      .limit(n);
+    return rows.reverse();
+  }
+
   stepsFor(personaId: string) {
     return this.db
       .select()

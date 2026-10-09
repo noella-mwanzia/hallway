@@ -48,7 +48,10 @@ export async function runState(
   const issues = await repo.issuesFor(runId);
   const personas = await Promise.all(
     found.personas.map(async (p) => {
-      const rows = await repo.stepsFor(p.id);
+      const [rows, count] = await Promise.all([
+        repo.recentSteps(p.id, feedSize),
+        repo.stepCount(p.id),
+      ]);
       const feed = rows.slice(-feedSize).map((s) => ({
         idx: s.idx,
         tool: s.tool,
@@ -63,7 +66,7 @@ export async function runState(
         name: p.name,
         status: p.status,
         outcome: p.outcome ? { status: p.outcome.status, reason: p.outcome.reason } : null,
-        steps: rows.length,
+        steps: count,
         issues: issues.filter((i) => i.personaId === p.id).length,
         last: feed.at(-1) ?? null,
         feed,

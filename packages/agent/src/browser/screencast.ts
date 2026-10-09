@@ -26,10 +26,10 @@ export async function startScreencast(
     });
     await cdp.send('Page.startScreencast', {
       format: 'jpeg',
-      quality: opts.quality ?? 50,
-      maxWidth: opts.maxWidth ?? 640,
-      maxHeight: 900,
-      everyNthFrame: 2,
+      quality: opts.quality ?? 40,
+      maxWidth: opts.maxWidth ?? 480,
+      maxHeight: 720,
+      everyNthFrame: 4,
     });
     return async () => {
       await cdp.send('Page.stopScreencast').catch(() => undefined);
