@@ -6,7 +6,7 @@ import {
   type Synthesizer,
 } from '@hallway/agent';
 import { PostgresRunRecorder, type Repo } from '@hallway/db';
-import type { Persona } from '@hallway/shared';
+import type { Persona, Step } from '@hallway/shared';
 import type { ArtifactStore } from '@hallway/storage';
 import { InfraError, type JobRunner } from './runner';
 
@@ -24,7 +24,7 @@ export interface JobDeps {
     session: BrowserSession,
   ) => Promise<(() => Promise<void>) | void>;
   /** Called right after each step or issue is recorded (the live view pushes instead of polling). */
-  onRecorded?: (runId: string, personaKey: string) => void;
+  onRecorded?: (runId: string, personaKey: string, step?: Step) => void;
 }
 
 export interface OrchestratePayload {
@@ -104,7 +104,7 @@ export async function personaRun(
       ...(deps.onRecorded
         ? {
             observer: {
-              onStep: () => deps.onRecorded!(runId, personaKey),
+              onStep: (s: Step) => deps.onRecorded!(runId, personaKey, s),
               onIssue: () => deps.onRecorded!(runId, personaKey),
             },
           }

@@ -44,7 +44,8 @@ export function hallway(): Promise<Hallway> {
       store,
       rootDir: process.env.HALLWAY_RUNS_DIR ?? '.hallway/runs',
       modelFor,
-      onRecorded: (runId) => runEvents.emit(`run:${runId}`),
+      onRecorded: (runId, key, step) =>
+        runEvents.emit(`run:${runId}`, step ? { key, step } : undefined),
       // Live view: keep the latest screencast frame of every persona in memory.
       onPersonaSession: async (runId, personaKey, session) => {
         const key = frameKey(runId, personaKey);
