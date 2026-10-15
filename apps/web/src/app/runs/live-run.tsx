@@ -16,7 +16,19 @@ export default function LiveRun({ runId, initial }: { runId: string; initial: Ru
   useEffect(() => {
     if (['succeeded', 'failed', 'cancelled'].includes(initial.status)) return;
     const es = new EventSource(`/api/runs/${encodeURIComponent(runId)}/events`);
-    es.addEventListener('state', (e) => setState(JSON.parse((e as MessageEvent).data) as RunState));
+    es.addEventListener('state', (e) => {
+      const next = JSON.parse((e as MessageEvent).data) as RunState;
+      // A pushed step can be newer than the database read behind this state; keep it.
+      setState((cur) => ({
+        ...next,
+        personas: next.personas.map((p) => {
+          const mine = cur.personas.find((c) => c.key === p.key);
+          return mine?.last && (!p.last || mine.last.idx > p.last.idx)
+            ? { ...p, last: mine.last, steps: Math.max(p.steps, mine.steps), feed: mine.feed }
+            : p;
+        }),
+      }));
+    });
     es.addEventListener('step', (e) => {
       const { key, last } = JSON.parse((e as MessageEvent).data) as { key: string; last: TileStep };
       setState((cur) => ({

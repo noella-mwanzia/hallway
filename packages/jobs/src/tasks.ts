@@ -23,7 +23,10 @@ export interface JobDeps {
     personaKey: string,
     session: BrowserSession,
   ) => Promise<(() => Promise<void>) | void>;
-  /** Called right after each step or issue is recorded (the live view pushes instead of polling). */
+  /**
+   * Live view hook (it pushes instead of polling): called with the step just before each step is
+   * written, and without one right after each step or issue is written.
+   */
   onRecorded?: (runId: string, personaKey: string, step?: Step) => void;
 }
 
@@ -100,11 +103,22 @@ export async function personaRun(
       runId,
       rootDir: deps.rootDir,
       ...(deps.store ? { store: deps.store } : {}),
-      recorders: [recorder],
+      // Live watchers get each step before the database write (the live view shouldn't wait on
+      // it); the observer below fires after the write, so database readers see the step.
+      recorders: [
+        deps.onRecorded
+          ? Object.assign(Object.create(recorder) as PostgresRunRecorder, {
+              onStep: async (s: Step) => {
+                deps.onRecorded!(runId, personaKey, s);
+                await recorder.onStep(s);
+              },
+            })
+          : recorder,
+      ],
       ...(deps.onRecorded
         ? {
             observer: {
-              onStep: (s: Step) => deps.onRecorded!(runId, personaKey, s),
+              onStep: () => deps.onRecorded!(runId, personaKey),
               onIssue: () => deps.onRecorded!(runId, personaKey),
             },
           }
