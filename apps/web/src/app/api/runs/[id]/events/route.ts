@@ -7,9 +7,10 @@ export const dynamic = 'force-dynamic';
 const DONE = new Set(['succeeded', 'failed', 'cancelled']);
 
 /**
- * Server-Sent Events for the live run view: `state` whenever any persona's steps, status or
- * issues change (checked every 400 ms), and `frame` with the newest screencast frame of each
- * persona (at most ~2 per second each). Ends once the run is finished.
+ * Server-Sent Events for the live run view: `step` the moment each step is recorded, `state`
+ * whenever any persona's status, issues or step count change (read once a second), and `frame`
+ * with the newest screencast frame of each persona (at most one per second each). Ends once the
+ * run is finished.
  */
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
@@ -66,16 +67,10 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
           }
         }
         if (DONE.has(state.status) && ++doneTicks > 1) break;
-        // Wake as soon as a step is recorded; otherwise check again shortly (frames, status).
-        await new Promise<void>((resolve) => {
-          const done = () => {
-            clearTimeout(t);
-            runEvents.off(`run:${id}`, done);
-            resolve();
-          };
-          const t = setTimeout(done, 400);
-          runEvents.once(`run:${id}`, done);
-        });
+        // Steps are pushed above as they happen; this database read (status, issues, counts)
+        // runs once a second. PGlite shares the server's event loop with every push, so reading on
+        // each step would delay the pushes it's meant to back up.
+        await new Promise((resolve) => setTimeout(resolve, 1_000));
       }
       runEvents.off(`run:${id}`, onStep);
       if (!closed) send('end', {});
