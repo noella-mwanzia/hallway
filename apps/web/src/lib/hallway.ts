@@ -19,12 +19,24 @@ export interface Hallway {
   offline: boolean;
 }
 
+/**
+ * The offline explorer "thinks" this long per turn (HALLWAY_OFFLINE_THINK_MS, default 750 ms).
+ * A real model turn takes seconds, during which the browser sits idle; with no pause at all the
+ * stand-in keeps every browser busy non-stop, a load no live run produces. 750 ms is still several
+ * times faster than a real turn, and it makes the offline live view watchable.
+ */
+const OFFLINE_THINK_MS = Number(process.env.HALLWAY_OFFLINE_THINK_MS ?? 750);
+
 /** Rule 1: offline explorer unless HALLWAY_LIVE=1 (and then the live client still needs a key). */
 export function modelFor(persona: Persona): ModelClient {
   if (process.env.HALLWAY_LIVE === '1') return createModelClient();
-  return new FakeModel(
-    explorerScript({ keyboardOnly: persona.constraints.inputMode === 'keyboard_only' }),
-  );
+  const explore = explorerScript({
+    keyboardOnly: persona.constraints.inputMode === 'keyboard_only',
+  });
+  return new FakeModel(async (ctx) => {
+    if (OFFLINE_THINK_MS > 0) await new Promise((r) => setTimeout(r, OFFLINE_THINK_MS));
+    return explore(ctx);
+  });
 }
 
 /**
