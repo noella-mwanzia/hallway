@@ -23,12 +23,12 @@ test('live view: every tile updates within 2 seconds of each step, with the live
 
   // Record, for every tile update, how long after the step was written it appeared.
   await page.evaluate(() => {
-    const w = window as unknown as { lags: number[] };
+    const w = window as unknown as { lags: { lag: number; stepAt: number }[] };
     w.lags = [];
     new MutationObserver((muts) => {
       for (const m of muts) {
         const at = Number((m.target as HTMLElement).getAttribute('data-step-at'));
-        if (at) w.lags.push(Date.now() - at);
+        if (at) w.lags.push({ lag: Date.now() - at, stepAt: at });
       }
     }).observe(document.body, {
       subtree: true,
@@ -46,9 +46,19 @@ test('live view: every tile updates within 2 seconds of each step, with the live
     timeout: 400_000, // a loaded CI runner can take minutes for five browsers; latency is asserted separately
   });
 
-  const lags = await page.evaluate(() => (window as unknown as { lags: number[] }).lags);
+  const all = await page.evaluate(
+    () => (window as unknown as { lags: { lag: number; stepAt: number }[] }).lags,
+  );
+  // Live updates are steps that ended after the stream connected. Steps from before (while the
+  // page was still loading) arrive as catch-up in the first update; they're logged, not judged.
+  const openAt = Number(await page.getByLabel('Live view').getAttribute('data-stream-open-at'));
+  expect(openAt).toBeGreaterThan(0);
+  const lags = all.filter((l) => l.stepAt >= openAt).map((l) => l.lag);
+  const catchUp = all.filter((l) => l.stepAt < openAt).map((l) => l.lag);
   expect(lags.length).toBeGreaterThanOrEqual(cast.length * 3);
-  console.log(`tile updates: ${lags.length}, slowest ${Math.max(...lags)} ms`);
+  console.log(
+    `tile updates: ${lags.length}, slowest ${Math.max(...lags)} ms; catch-up before the stream connected: ${catchUp.length}, oldest ${catchUp.length ? Math.max(...catchUp) : 0} ms`,
+  );
   expect(Math.max(...lags)).toBeLessThan(2_000);
 
   // Click a tile to expand its full step feed.

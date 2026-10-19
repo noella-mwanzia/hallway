@@ -8,6 +8,8 @@ export default function LiveRun({ runId, initial }: { runId: string; initial: Ru
   const [state, setState] = useState(initial);
   const [shots, setShots] = useState<Record<string, string>>({});
   const [open, setOpen] = useState<string | null>(null);
+  // When the live stream connected: steps before it arrive as catch-up, not as live updates.
+  const [streamOpenAt, setStreamOpenAt] = useState<number | null>(null);
   // Fallback: when the page refreshes with newer server data (e.g. the stream dropped), use it.
   useEffect(() => {
     setState((cur) => (JSON.stringify(cur) === JSON.stringify(initial) ? cur : initial));
@@ -16,6 +18,7 @@ export default function LiveRun({ runId, initial }: { runId: string; initial: Ru
   useEffect(() => {
     if (['succeeded', 'failed', 'cancelled'].includes(initial.status)) return;
     const es = new EventSource(`/api/runs/${encodeURIComponent(runId)}/events`);
+    es.addEventListener('open', () => setStreamOpenAt((t) => t ?? Date.now()));
     es.addEventListener('state', (e) => {
       const next = JSON.parse((e as MessageEvent).data) as RunState;
       // A pushed step can be newer than the database read behind this state; keep it.
@@ -55,7 +58,7 @@ export default function LiveRun({ runId, initial }: { runId: string; initial: Ru
 
   const expanded = state.personas.find((p) => p.key === open);
   return (
-    <section aria-label="Live view">
+    <section aria-label="Live view" data-stream-open-at={streamOpenAt ?? ''}>
       <h2>
         Cast <span className={`badge s-${state.status}`}>{state.status}</span>
       </h2>
