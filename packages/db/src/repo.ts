@@ -17,6 +17,7 @@ import {
   apps,
   customPersonas,
   dismissals,
+  domains,
   issues,
   personas,
   runs,
@@ -414,6 +415,40 @@ export class Repo {
           ? and(eq(apiKeys.id, id), eq(apiKeys.workspaceId, workspaceId))
           : eq(apiKeys.id, id),
       );
+  }
+
+  async addDomain(workspaceId: string, domain: string): Promise<{ domain: string; token: string }> {
+    const d = domain.trim().toLowerCase();
+    const token = `hallway-verify-${randomBytes(12).toString('hex')}`;
+    await this.db.insert(domains).values({ workspaceId, domain: d, token }).onConflictDoNothing();
+    const [row] = await this.db
+      .select()
+      .from(domains)
+      .where(and(eq(domains.workspaceId, workspaceId), eq(domains.domain, d)));
+    return { domain: d, token: row!.token };
+  }
+
+  listDomains(workspaceId: string) {
+    return this.db
+      .select()
+      .from(domains)
+      .where(eq(domains.workspaceId, workspaceId))
+      .orderBy(asc(domains.domain));
+  }
+
+  async markDomainVerified(workspaceId: string, domain: string, method: 'dns' | 'file' | 'meta') {
+    await this.db
+      .update(domains)
+      .set({ verifiedAt: new Date(), method })
+      .where(and(eq(domains.workspaceId, workspaceId), eq(domains.domain, domain)));
+  }
+
+  async verifiedDomains(workspaceId: string): Promise<string[]> {
+    const rows = await this.db
+      .select({ d: domains.domain, v: domains.verifiedAt })
+      .from(domains)
+      .where(eq(domains.workspaceId, workspaceId));
+    return rows.filter((r) => r.v).map((r) => r.d);
   }
 
   async addRunCost(runId: string) {

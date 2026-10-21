@@ -89,7 +89,7 @@ beforeAll(async () => {
     rootDir: await mkdtemp(join(tmpdir(), 'hallway-action-')),
     modelFor: reporter,
   });
-  api = await serveApi({ repo, runner, store });
+  api = await serveApi({ repo, runner, store, allowLocalTargets: true });
   key = (await repo.createApiKey('gh')).key;
   gh = fakeGitHub();
   await new Promise<void>((r) => gh.server.listen(0, '127.0.0.1', r));

@@ -25,7 +25,7 @@ beforeEach(async () => {
     rootDir: await mkdtemp(join(tmpdir(), 'hallway-api-')),
     modelFor: () => new FakeModel(explorerScript({ maxActions: 3 })),
   });
-  api = await serveApi({ repo, runner });
+  api = await serveApi({ repo, runner, allowLocalTargets: true });
   key = (await repo.createApiKey('ci')).key;
   await repo.saveScenario({
     name: 'tasklet',

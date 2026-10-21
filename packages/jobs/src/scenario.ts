@@ -1,5 +1,6 @@
 import { listBuiltinPersonas, newRunId } from '@hallway/agent';
 import type { Repo } from '@hallway/db';
+import { assertTargetsAllowed } from './domains';
 import { defaultAllowlist, renderTemplate, RunConfig, type Persona } from '@hallway/shared';
 
 export class ScenarioError extends Error {}
@@ -25,7 +26,7 @@ export async function createScenarioRun(
   repo: Repo,
   name: string,
   vars: Readonly<Record<string, string>> = {},
-  opts: { runId?: string; workspaceId?: string } = {},
+  opts: { runId?: string; workspaceId?: string; allowLocal?: boolean } = {},
 ): Promise<{ runId: string; config: RunConfig }> {
   const ws = opts.workspaceId ?? 'default';
   const row = await repo.getScenario(name, ws);
@@ -48,6 +49,7 @@ export async function createScenarioRun(
     throw new ScenarioError(
       `Scenario "${name}": ${parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`,
     );
+  await assertTargetsAllowed(repo, ws, parsed.data, { allowLocal: opts.allowLocal ?? false });
   const runId = opts.runId ?? newRunId();
   await repo.createRun({
     id: runId,

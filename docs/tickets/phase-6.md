@@ -23,7 +23,7 @@
 - Also: Vitest runs now use their own temp folder and delete it afterwards (this machine ran low on disk from test leftovers).
 
 ### HW-602 · Domain verification
-**Size:** M · **Depends on:** HW-601 · **Status:** todo
+**Size:** M · **Depends on:** HW-601 · **Status:** done
 
 Stops Hallway from being pointed at sites the user doesn't own.
 
@@ -32,7 +32,14 @@ Stops Hallway from being pointed at sites the user doesn't own.
 - The allowlist must be a subset of verified domains
 
 **Acceptance**
-- [ ] A run against an unverified domain is refused by the API, not just hidden in the UI
+- [x] A run against an unverified domain is refused by the API, not just hidden in the UI
+
+**Notes**
+- `domains` table (migration `0006`): per workspace, with a random token. Proof is any one of a DNS TXT record on `_hallway.<domain>`, `https://<domain>/.well-known/hallway-verify.txt`, or `<meta name="hallway-verification" content="…">` on the home page (`verifyDomain`, redirects refused, 5 s timeouts).
+- `assertTargetsAllowed()` (`packages/jobs/src/domains.ts`): the start URL and every allowlist entry must be a verified domain or its subdomain (`acme.test.evil.example` is not covered by `acme.test`). Enforced where runs are created: `createScenarioRun` (API and UI scenarios) and the dashboard's new-run action. The API answers **403** with the reason and creates nothing.
+- `localhost` only for CLI runs: the CLI's own runs allow it; the hosted API and dashboard refuse it unless the server is started with `HALLWAY_ALLOW_LOCAL_TARGETS=1` (local development and this repo's e2e only; never in production).
+- Dashboard: Settings → Domains (add, the three proofs with the token, Verify).
+- Tests: `packages/jobs/test/domains.test.ts` (each proof via injected DNS/HTTP, no real network; nothing else verifies; coverage rules; localhost rule; API 403 for an unverified domain and for localhost, nothing created). `apps/web/e2e/tenancy.spec.ts`: add a domain, see the proofs, an unverified start URL is refused when starting a run.
 
 ### HW-603 · Spending caps + usage page
 **Size:** M · **Depends on:** HW-206, HW-601 · **Status:** todo

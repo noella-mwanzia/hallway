@@ -42,6 +42,7 @@ export async function runScenario(form: FormData): Promise<void> {
   if (preview) vars.preview_url = preview.replace(/\/$/, '');
   const { runId } = await createScenarioRun(repo, String(form.get('name')), vars, {
     workspaceId: workspace.id,
+    allowLocal: process.env.HALLWAY_ALLOW_LOCAL_TARGETS === '1',
   });
   void runner.trigger('run.orchestrate', { runId }).catch(() => undefined);
   redirect(`/runs/${runId}`);

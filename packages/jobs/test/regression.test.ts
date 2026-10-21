@@ -153,7 +153,12 @@ async function run(variant: 0 | 1, bugs: string): Promise<string> {
     rootDir: await mkdtemp(join(tmpdir(), 'hallway-reg-')),
     modelFor: () => new FakeModel(detective(variant)),
   });
-  const { runId } = await createScenarioRun(repo, 'tasklet', { preview_url: app.url, bugs });
+  const { runId } = await createScenarioRun(
+    repo,
+    'tasklet',
+    { preview_url: app.url, bugs },
+    { allowLocal: true },
+  );
   await runner.trigger('run.orchestrate', { runId });
   return runId;
 }

@@ -11,6 +11,7 @@ async function handle(req: Request): Promise<Response> {
     runner,
     store,
     baseUrl: process.env.HALLWAY_WEB_URL ?? new URL(req.url).origin,
+    allowLocalTargets: process.env.HALLWAY_ALLOW_LOCAL_TARGETS === '1',
   });
 }
 

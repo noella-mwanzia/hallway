@@ -74,3 +74,21 @@ test('invite a teammate who then sees the workspace', async ({ page, browser }) 
   await expect(mate.getByRole('link', { name: RUN })).toBeVisible();
   await ctx.close();
 });
+
+test('domains: add one and see how to verify it; an unverified domain is refused when starting a run', async ({
+  page,
+}) => {
+  await page.goto('/settings/domains');
+  await page.getByLabel('Domain', { exact: true }).fill('https://app.acme-unverified.test/path');
+  await page.getByRole('button', { name: 'Add domain' }).click();
+  const card = page.getByRole('article', { name: 'app.acme-unverified.test' });
+  await expect(card).toContainText('_hallway.app.acme-unverified.test');
+  await expect(card).toContainText(/hallway-verify-[0-9a-f]{24}/);
+  await page.goto('/runs/new');
+  await page.getByLabel('Start URL', { exact: true }).fill('https://app.acme-unverified.test/');
+  await page.getByLabel('Goal', { exact: true }).fill('Sign up');
+  await page.getByRole('button', { name: 'Start run' }).click();
+  await expect(page.getByRole('main').getByRole('alert')).toContainText(
+    'Not a verified domain for this workspace: app.acme-unverified.test',
+  );
+});

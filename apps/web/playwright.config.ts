@@ -31,6 +31,7 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: 120_000,
       env: {
+        HALLWAY_ALLOW_LOCAL_TARGETS: '1',
         DATABASE_URL: join(dir, 'db'),
         ARTIFACTS_DIR: join(dir, 'artifacts'),
         HALLWAY_RUNS_DIR: join(dir, 'runs'),

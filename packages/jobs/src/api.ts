@@ -4,6 +4,7 @@ import { Report } from '@hallway/shared';
 import type { ArtifactStore } from '@hallway/storage';
 import { compareRun } from './compare';
 import type { JobRunner } from './runner';
+import { DomainError } from './domains';
 import { createScenarioRun, ScenarioError } from './scenario';
 
 /**
@@ -23,6 +24,8 @@ export interface ApiDeps {
   baseUrl: string;
   store?: ArtifactStore;
   tiebreaker?: Tiebreaker;
+  /** Allow localhost targets (local development only; never in production). */
+  allowLocalTargets?: boolean;
 }
 
 const json = (status: number, body: unknown) =>
@@ -52,6 +55,7 @@ export async function handleApi(req: Request, deps: ApiDeps): Promise<Response> 
       ) as Record<string, string>;
       const { runId } = await createScenarioRun(deps.repo, parts[1]!, vars, {
         workspaceId: key.workspaceId,
+        allowLocal: deps.allowLocalTargets ?? false,
       });
       void deps.runner.trigger('run.orchestrate', { runId }).catch(() => undefined);
       return json(202, { runId, status: 'queued', links: links(deps.baseUrl, runId) });
@@ -136,6 +140,7 @@ export async function handleApi(req: Request, deps: ApiDeps): Promise<Response> 
     }
     return json(404, { error: `No route ${req.method} ${url.pathname}.` });
   } catch (e) {
+    if (e instanceof DomainError) return json(403, { error: e.message });
     if (e instanceof ScenarioError) return json(400, { error: e.message });
     return json(500, { error: 'Internal error.' });
   }
