@@ -48,6 +48,7 @@ test('live view: every tile updates within 2 seconds of each step, with the live
 
   const lags = await page.evaluate(() => (window as unknown as { lags: number[] }).lags);
   expect(lags.length).toBeGreaterThanOrEqual(cast.length * 3);
+  console.log(`tile updates: ${lags.length}, slowest ${Math.max(...lags)} ms`);
   expect(Math.max(...lags)).toBeLessThan(2_000);
 
   // Click a tile to expand its full step feed.

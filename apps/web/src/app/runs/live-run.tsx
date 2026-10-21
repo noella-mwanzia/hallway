@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import type { RunState, TileState } from '@/lib/live';
+import type { RunState, TileState, TileStep } from '@/lib/live';
 
 /** Live grid of persona tiles: screen, current step, thought, issues, status. Click to expand. */
 export default function LiveRun({ runId, initial }: { runId: string; initial: RunState }) {
@@ -17,6 +17,22 @@ export default function LiveRun({ runId, initial }: { runId: string; initial: Ru
     if (['succeeded', 'failed', 'cancelled'].includes(initial.status)) return;
     const es = new EventSource(`/api/runs/${encodeURIComponent(runId)}/events`);
     es.addEventListener('state', (e) => setState(JSON.parse((e as MessageEvent).data) as RunState));
+    es.addEventListener('step', (e) => {
+      const { key, last } = JSON.parse((e as MessageEvent).data) as { key: string; last: TileStep };
+      setState((cur) => ({
+        ...cur,
+        personas: cur.personas.map((p) =>
+          p.key !== key || (p.last && p.last.idx >= last.idx)
+            ? p
+            : {
+                ...p,
+                last,
+                steps: Math.max(p.steps, last.idx + 1),
+                feed: [...p.feed.filter((f) => f.idx !== last.idx), last].slice(-40),
+              },
+        ),
+      }));
+    });
     es.addEventListener('frame', (e) => {
       const f = JSON.parse((e as MessageEvent).data) as { key: string; data: string };
       setShots((cur) => ({ ...cur, [f.key]: `data:image/jpeg;base64,${f.data}` }));

@@ -1,3 +1,4 @@
+import type { Step } from '@hallway/shared';
 import { hallway } from '@/lib/hallway';
 import { frameKey, frames, runEvents, runState } from '@/lib/live';
 import { currentSession } from '@/lib/session';
@@ -25,6 +26,24 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     async start(controller) {
       const send = (event: string, data: unknown) =>
         controller.enqueue(enc.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
+      // Push each recorded step at once, without waiting for the next database read.
+      const onStep = (e?: { key: string; step: Step }) => {
+        if (!e || closed) return;
+        const s = e.step;
+        send('step', {
+          key: e.key,
+          last: {
+            idx: s.idx,
+            tool: s.tool,
+            summary: s.resultSummary.split('\n')[0] ?? '',
+            thought: s.thought ?? null,
+            at: Date.parse(s.at) + (s.durationMs ?? 0),
+            isError: s.isError,
+          },
+        });
+      };
+      runEvents.on(`run:${id}`, onStep);
+      req.signal.addEventListener('abort', () => runEvents.off(`run:${id}`, onStep));
       let lastState = '';
       const lastFrame = new Map<string, number>();
       let doneTicks = 0;
@@ -44,7 +63,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
           if (
             f &&
             f.seq !== lastFrame.get(p.key) &&
-            Date.now() - (lastFrame.get(`${p.key}:t`) ?? 0) >= 450
+            Date.now() - (lastFrame.get(`${p.key}:t`) ?? 0) >= 900
           ) {
             send('frame', { key: p.key, data: f.data, at: f.at });
             lastFrame.set(p.key, f.seq);
@@ -63,6 +82,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
           runEvents.once(`run:${id}`, done);
         });
       }
+      runEvents.off(`run:${id}`, onStep);
       if (!closed) send('end', {});
       controller.close();
     },

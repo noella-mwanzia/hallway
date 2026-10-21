@@ -33,7 +33,7 @@ Fresh clone of `phase-5`: `pnpm install --frozen-lockfile`, `pnpm turbo run buil
 
 ## Addendum: GitHub CI on the merge
 
-The merged `main` (45738869179) failed in `web:e2e`: the live-view latency test measured 2.8 s on GitHub's 2-CPU runner (5 browsers + dashboard + demo app). Rather than loosen the 2 s bound, the live view now does less work per update: it reads only each persona's last 40 steps and a step count instead of every step, and the screencast sends smaller, less frequent frames (480 px, every 4th frame, quality 40). Re-pushed.
+The merged `main` (45738869179) failed in `web:e2e`: the live-view latency test measured 2.8 s on GitHub's 2-CPU runner (5 browsers + dashboard + demo app). Rather than loosen the 2 s bound, the live view now does less work per update: it reads only each persona's last 40 steps and a step count instead of every step, and the screencast sends smaller, less frequent frames (480 px, every 4th frame, quality 40). The next run still measured 2.25 s, so the database read came out of the critical path: the job runner's event now carries the recorded step and the stream pushes it to the tile immediately (a `step` message), with the periodic full refresh kept for status and counts; frames are capped at ~1/s per persona. Re-pushed.
 
 ## Verdict
 
