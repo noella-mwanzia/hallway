@@ -1,5 +1,8 @@
 import { redirect } from 'next/navigation';
+import { currentSession } from '@/lib/session';
 
-export default function Home() {
-  redirect('/runs');
+export const dynamic = 'force-dynamic';
+
+export default async function Home() {
+  redirect((await currentSession()) ? '/runs' : '/login');
 }

@@ -55,3 +55,6 @@ HW-402 suggested Tailwind + shadcn/ui. The dashboard is a handful of tables, car
 
 ## 018: Hosted browsers: stay self-hosted; live view by CDP screencast (2026-09-14)
 Open question 2 (HW-401, details in `docs/hw-401-browserbase.md`). Browserbase would cost about $20/month at 100 runs, but we couldn't keep the DNS-level allowlist (decision 013) there, and the self-hosted path needs no new vendor. Live view is built on CDP screencast frames sent over SSE. A `BrowserbaseSession` spike sits behind the same interface for later.
+
+## 019: First-party sessions instead of Auth.js (2026-10-21)
+HW-601. Auth.js's credentials provider only supports JWT sessions (no server-side revocation) and its v5 is still beta. Hallway's needs are small: email + password, sessions, invites. So: scrypt hashes, random session tokens stored hashed in Postgres, single-use invite links. All behind `currentSession()`, so moving to Clerk or Auth.js (e.g. for SSO) later touches one module and the sign-in pages.

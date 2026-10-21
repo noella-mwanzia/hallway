@@ -5,14 +5,22 @@
 ---
 
 ### HW-601 · Accounts and workspaces
-**Size:** M · **Depends on:** HW-402 · **Status:** todo
+**Size:** M · **Depends on:** HW-402 · **Status:** done
 
 **Scope**
 - Sign-in (Clerk or Auth.js; decide in the ticket), workspaces, invite teammates
 - Every query is scoped to a workspace, with tests proving workspace A can't read B's runs or artifacts
 
 **Acceptance**
-- [ ] Cross-workspace access tests pass for runs, issues, artifacts and signed URLs
+- [x] Cross-workspace access tests pass for runs, issues, artifacts and signed URLs
+
+**Notes**
+- **Decision 019:** a small first-party auth instead of Auth.js: scrypt password hashes, server-side sessions in Postgres (the httpOnly cookie holds a random token; only its SHA-256 is stored, so sign-out and revocation are real), single-use invite links (hash stored, 7 days, email must match). `packages/db/src/accounts.ts`. Everything sits behind `currentSession()` so Clerk or Auth.js can replace it.
+- Tables (migration `0005`): `users`, `workspaces` (with the HW-603 caps), `memberships` (owner/member), `sessions`, `invites`; `workspace_id` on runs, scenarios, custom personas and dismissals (scenario and persona keys are per workspace); existing data lives in a `default` workspace. drizzle-kit couldn't name the old primary keys, so the migration was finished by hand (`<table>_pkey`) and reordered so columns exist before the new keys.
+- Scoping: every page and server action reads the session's workspace and uses workspace-scoped repository calls (`getRunIn`, `listRuns(…, ws)`, scenarios, personas, dismissals, API keys); a run from another workspace is a 404. The live-events stream needs a session and ownership (401/404). The API uses the key's workspace. Artifact links are signed capabilities for one exact key (needed for screenshots in PR comments); pages only sign links for runs in the viewer's workspace, and a forged or altered signature is refused.
+- Dashboard: sign up (creates your own workspace), sign in, sign out, Team page (members; owners create invite links), invite acceptance, workspace switcher. Pages without a session redirect to sign-in.
+- Tests: `packages/jobs/test/tenancy.test.ts` (B can't read A's runs, scenarios, personas or keys; the API serves only the key's workspace; sessions, sign-in, invites incl. wrong email and reuse, switching, sign-out). `apps/web/e2e/tenancy.spec.ts`: a second account sees no runs and gets 404 for the first workspace's run, report, issue, replay and export pages and its live stream; signed-out requests get 401; a forged artifact signature gets 403; an invited teammate joins and sees the workspace. All other web e2e tests now sign in first (setup project, seeded demo owner).
+- Also: Vitest runs now use their own temp folder and delete it afterwards (this machine ran low on disk from test leftovers).
 
 ### HW-602 · Domain verification
 **Size:** M · **Depends on:** HW-601 · **Status:** todo

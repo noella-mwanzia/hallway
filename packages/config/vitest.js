@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig, mergeConfig } from 'vitest/config';
 
 const networkGuard = fileURLToPath(new URL('./network-guard.js', import.meta.url));
+const tmpSetup = fileURLToPath(new URL('./vitest-tmp.js', import.meta.url));
 
 /**
  * Shared Vitest config. Resolves workspace packages to their TypeScript source
@@ -16,6 +17,7 @@ export function hallwayVitest(overrides = {}) {
       test: {
         passWithNoTests: true,
         setupFiles: [networkGuard],
+        globalSetup: [tmpSetup],
         // Setup hooks start browsers, servers and PGlite (WASM); slow under full parallel load.
         hookTimeout: 60_000,
         include: ['src/**/*.test.ts', 'test/**/*.test.ts'],

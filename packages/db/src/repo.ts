@@ -44,6 +44,7 @@ export class Repo {
     config: RunConfig;
     appId?: string;
     scenarioName?: string;
+    workspaceId?: string;
     personas: Persona[];
   }): Promise<{ run: RunRow; personas: PersonaRow[] }> {
     const config = RunConfig.parse(input.config);
@@ -53,6 +54,7 @@ export class Repo {
         .insert(runs)
         .values({
           id: input.id,
+          workspaceId: input.workspaceId ?? 'default',
           ...(input.scenarioName ? { scenarioName: input.scenarioName } : {}),
           url: config.url,
           goal: config.goal,
@@ -263,56 +265,77 @@ export class Repo {
   }
 
   /** Creates or replaces a custom persona; the profile is checked against the shared schema. */
-  async saveCustomPersona(profile: Persona): Promise<Persona> {
+  // Workspace-scoped (HW-601): pass the workspace of the signed-in user or API key.
+
+  async saveCustomPersona(profile: Persona, workspaceId = 'default'): Promise<Persona> {
     const p = Persona.parse(profile);
     await this.db
       .insert(customPersonas)
-      .values({ id: p.id, profile: p })
+      .values({ workspaceId, id: p.id, profile: p })
       .onConflictDoUpdate({
-        target: customPersonas.id,
+        target: [customPersonas.workspaceId, customPersonas.id],
         set: { profile: p, updatedAt: new Date() },
       });
     return p;
   }
 
-  async listCustomPersonas(): Promise<Persona[]> {
-    const rows = await this.db.select().from(customPersonas).orderBy(asc(customPersonas.id));
+  async listCustomPersonas(workspaceId = 'default'): Promise<Persona[]> {
+    const rows = await this.db
+      .select()
+      .from(customPersonas)
+      .where(eq(customPersonas.workspaceId, workspaceId))
+      .orderBy(asc(customPersonas.id));
     return rows.map((r) => Persona.parse(r.profile));
   }
 
-  async getCustomPersona(id: string): Promise<Persona | undefined> {
-    const [row] = await this.db.select().from(customPersonas).where(eq(customPersonas.id, id));
+  async getCustomPersona(id: string, workspaceId = 'default'): Promise<Persona | undefined> {
+    const [row] = await this.db
+      .select()
+      .from(customPersonas)
+      .where(and(eq(customPersonas.workspaceId, workspaceId), eq(customPersonas.id, id)));
     return row ? Persona.parse(row.profile) : undefined;
   }
 
-  async deleteCustomPersona(id: string) {
-    await this.db.delete(customPersonas).where(eq(customPersonas.id, id));
+  async deleteCustomPersona(id: string, workspaceId = 'default') {
+    await this.db
+      .delete(customPersonas)
+      .where(and(eq(customPersonas.workspaceId, workspaceId), eq(customPersonas.id, id)));
   }
 
-  async saveScenario(spec: ScenarioInput): Promise<Scenario> {
+  async saveScenario(spec: ScenarioInput, workspaceId = 'default'): Promise<Scenario> {
     const s = Scenario.parse(spec);
     await this.db
       .insert(scenarios)
-      .values({ name: s.name, spec: s })
-      .onConflictDoUpdate({ target: scenarios.name, set: { spec: s, updatedAt: new Date() } });
+      .values({ workspaceId, name: s.name, spec: s })
+      .onConflictDoUpdate({
+        target: [scenarios.workspaceId, scenarios.name],
+        set: { spec: s, updatedAt: new Date() },
+      });
     return s;
   }
 
-  async getScenario(name: string): Promise<ScenarioRow | undefined> {
-    const [row] = await this.db.select().from(scenarios).where(eq(scenarios.name, name));
+  async getScenario(name: string, workspaceId = 'default'): Promise<ScenarioRow | undefined> {
+    const [row] = await this.db
+      .select()
+      .from(scenarios)
+      .where(and(eq(scenarios.workspaceId, workspaceId), eq(scenarios.name, name)));
     return row ? { ...row, spec: Scenario.parse(row.spec) } : undefined;
   }
 
-  listScenarios() {
-    return this.db.select().from(scenarios).orderBy(asc(scenarios.name));
+  listScenarios(workspaceId = 'default') {
+    return this.db
+      .select()
+      .from(scenarios)
+      .where(eq(scenarios.workspaceId, workspaceId))
+      .orderBy(asc(scenarios.name));
   }
 
   /** The run new runs of this scenario are compared against (HW-502). */
-  async setScenarioBaseline(name: string, runId: string | null) {
+  async setScenarioBaseline(name: string, runId: string | null, workspaceId = 'default') {
     await this.db
       .update(scenarios)
       .set({ baselineRunId: runId, updatedAt: new Date() })
-      .where(eq(scenarios.name, name));
+      .where(and(eq(scenarios.workspaceId, workspaceId), eq(scenarios.name, name)));
   }
 
   async addDismissal(d: {
@@ -322,16 +345,22 @@ export class Repo {
     route: string;
     reason: 'wont_fix' | 'false_positive';
     note?: string;
+    workspaceId?: string;
   }) {
-    const [row] = await this.db.insert(dismissals).values(d).returning();
+    const [row] = await this.db
+      .insert(dismissals)
+      .values({ ...d, workspaceId: d.workspaceId ?? 'default' })
+      .returning();
     return row!;
   }
 
-  listDismissals(scenarioName: string) {
+  listDismissals(scenarioName: string, workspaceId = 'default') {
     return this.db
       .select()
       .from(dismissals)
-      .where(eq(dismissals.scenarioName, scenarioName))
+      .where(
+        and(eq(dismissals.workspaceId, workspaceId), eq(dismissals.scenarioName, scenarioName)),
+      )
       .orderBy(asc(dismissals.createdAt));
   }
 
@@ -376,8 +405,15 @@ export class Repo {
       .orderBy(asc(apiKeys.createdAt));
   }
 
-  async revokeApiKey(id: string) {
-    await this.db.update(apiKeys).set({ revokedAt: new Date() }).where(eq(apiKeys.id, id));
+  async revokeApiKey(id: string, workspaceId?: string) {
+    await this.db
+      .update(apiKeys)
+      .set({ revokedAt: new Date() })
+      .where(
+        workspaceId
+          ? and(eq(apiKeys.id, id), eq(apiKeys.workspaceId, workspaceId))
+          : eq(apiKeys.id, id),
+      );
   }
 
   async addRunCost(runId: string) {
@@ -397,8 +433,17 @@ export class Repo {
     return { run, personas: cast };
   }
 
-  listRuns(limit = 50) {
-    return this.db.select().from(runs).orderBy(desc(runs.createdAt)).limit(limit);
+  listRuns(limit = 50, workspaceId?: string) {
+    const q = this.db.select().from(runs);
+    return (workspaceId ? q.where(eq(runs.workspaceId, workspaceId)) : q)
+      .orderBy(desc(runs.createdAt))
+      .limit(limit);
+  }
+
+  /** A run only if it belongs to the workspace: the tenancy check for pages and the API. */
+  async getRunIn(workspaceId: string, id: string) {
+    const r = await this.getRun(id);
+    return r && r.run.workspaceId === workspaceId ? r : undefined;
   }
 
   /** The last `n` steps, oldest first (the live view reads only these). */

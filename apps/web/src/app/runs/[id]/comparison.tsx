@@ -2,11 +2,13 @@ import Link from 'next/link';
 import { compareRun } from '@hallway/jobs';
 import { hallway } from '@/lib/hallway';
 import { dismissIssue, useAsBaseline } from './comparison-actions';
+import { requireSession } from '@/lib/session';
 
 /** "Compared with the baseline" section of a scenario run (HW-502). */
 export default async function Comparison({ runId, scenario }: { runId: string; scenario: string }) {
   const { repo } = await hallway();
-  const s = await repo.getScenario(scenario);
+  const { workspace } = await requireSession();
+  const s = await repo.getScenario(scenario, workspace.id);
   const cmp = await compareRun(repo, runId).catch(() => undefined);
   return (
     <section aria-label="Comparison">

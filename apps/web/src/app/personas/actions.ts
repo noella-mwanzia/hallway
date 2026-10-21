@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { listBuiltinPersonas } from '@hallway/agent';
 import { Persona } from '@hallway/shared';
 import { hallway } from '@/lib/hallway';
+import { requireSession } from '@/lib/session';
 
 export interface SavePersonaState {
   errors?: string[];
@@ -26,12 +27,14 @@ export async function savePersona(
   if (listBuiltinPersonas().some((p) => p.id === r.data.id))
     return { errors: [`id: "${r.data.id}" is a built-in persona; pick another id.`] };
   const { repo } = await hallway();
-  await repo.saveCustomPersona(r.data);
+  const { workspace } = await requireSession();
+  await repo.saveCustomPersona(r.data, workspace.id);
   redirect('/personas');
 }
 
 export async function deletePersona(form: FormData): Promise<void> {
   const { repo } = await hallway();
-  await repo.deleteCustomPersona(String(form.get('id')));
+  const { workspace } = await requireSession();
+  await repo.deleteCustomPersona(String(form.get('id')), workspace.id);
   redirect('/personas');
 }

@@ -14,7 +14,16 @@ export default defineConfig({
   workers: 1,
   reporter: [['list']],
   use: { baseURL: `http://localhost:${PORT}`, trace: 'retain-on-failure' },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    // Signs in once as the seeded demo owner; every other test reuses that session.
+    { name: 'setup', testMatch: /auth\.setup\.ts/ },
+    {
+      name: 'chromium',
+      dependencies: ['setup'],
+      testIgnore: /auth\.setup\.ts/,
+      use: { ...devices['Desktop Chrome'], storageState: join(dir, 'auth.json') },
+    },
+  ],
   webServer: [
     {
       command: `pnpm --dir ../.. db:seed && NEXT_TELEMETRY_DISABLED=1 node node_modules/next/dist/bin/next start --port ${PORT}`,

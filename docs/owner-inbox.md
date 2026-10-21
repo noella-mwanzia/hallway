@@ -66,9 +66,11 @@ Choices made during the build. Change any you disagree with.
 - **Open question 2, hosted browsers:** stay self-hosted with a CDP-screencast live view; Browserbase (~$20/month at 100 runs) would weaken the redirect-proof allowlist (DECISIONS.md 018, `docs/hw-401-browserbase.md`).
 - **Dashboard styling:** plain CSS with light/dark tokens instead of Tailwind + shadcn/ui (DECISIONS.md 017).
 - **Open question 1, second test target:** Parcelly (`apps/parcel-tracker`, built here with its own 8-issue key) instead of Tally/Folio, which are read-only to me; a Tally/Folio key and run are yours if you want them (DECISIONS.md 016).
+- **Accounts (HW-601):** first-party email/password sign-in with server-side sessions instead of Auth.js (DECISIONS.md 019). Seeded demo login for local use: `demo@hallway.test` / `hallway-demo-password` (change or delete before deploying).
 - **HW-205, persona model:** the default model stays until your paired evals show Sonnet 5.5 within 5 points on recall and precision (rule in DECISIONS.md 015).
 - **Open question 4, sign-in for target apps:** test credentials per run (typed by a tool, never shown to the model, redacted everywhere) plus an optional saved `storageState`. DECISIONS.md 014.
 
 ## Other
 
+- **Disk space on this Mac** got down to ~2.5 GB free during run 4 (the space is used outside this project). Test runs now clean their temp folders, but Playwright browsers, Next.js builds and PGlite need a few GB; worth freeing some before running the full suite or live evals.
 - **CI on a pull request (HW-002).** This was checked locally and on the `main` push only. When convenient: open a throwaway PR that adds `export const broken: number = 'x';` to `packages/shared/src/index.ts`, confirm the `CI` check fails, then close it. Free (GitHub Actions minutes on a private repo; one run is about 2 minutes).

@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { Report } from '@hallway/shared';
 import { hallway } from '@/lib/hallway';
 import { SeverityBadge } from '../../../../badges';
+import { requireSession } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,7 +14,8 @@ export default async function IssuePage({
 }) {
   const { id, issueId } = await params;
   const { repo, store } = await hallway();
-  const found = await repo.getRun(id);
+  const { workspace } = await requireSession();
+  const found = await repo.getRunIn(workspace.id, id);
   if (!found?.run.report) notFound();
   const report = Report.parse(found.run.report);
   const issue = report.issues.find((m) => m.id === issueId);

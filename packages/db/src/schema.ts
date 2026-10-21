@@ -7,6 +7,7 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -40,6 +41,8 @@ export const runs = pgTable(
     appId: uuid('app_id').references(() => apps.id, { onDelete: 'set null' }),
     /** The saved scenario this run came from, if any (HW-501). */
     scenarioName: text('scenario_name'),
+    /** Tenancy (HW-601): every user-facing query is scoped to a workspace. */
+    workspaceId: text('workspace_id').notNull().default('default'),
     url: text('url').notNull(),
     goal: text('goal').notNull(),
     status: runStatus('status').notNull().default('queued'),
@@ -136,22 +139,32 @@ export type StepRow = typeof steps.$inferSelect;
 export type IssueRow = typeof issues.$inferSelect;
 
 /** Custom personas made in the dashboard (HW-407). Built-ins live in packages/agent/personas. */
-export const customPersonas = pgTable('custom_personas', {
-  id: text('id').primaryKey(),
-  profile: jsonb('profile_json').$type<Persona>().notNull(),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-});
+export const customPersonas = pgTable(
+  'custom_personas',
+  {
+    workspaceId: text('workspace_id').notNull().default('default'),
+    id: text('id').notNull(),
+    profile: jsonb('profile_json').$type<Persona>().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.workspaceId, t.id] })],
+);
 export type CustomPersonaRow = typeof customPersonas.$inferSelect;
 
 /** Saved scenarios (HW-501). */
-export const scenarios = pgTable('scenarios', {
-  name: text('name').primaryKey(),
-  spec: jsonb('spec_json').$type<Scenario>().notNull(),
-  baselineRunId: text('baseline_run_id'),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-});
+export const scenarios = pgTable(
+  'scenarios',
+  {
+    workspaceId: text('workspace_id').notNull().default('default'),
+    name: text('name').notNull(),
+    spec: jsonb('spec_json').$type<Scenario>().notNull(),
+    baselineRunId: text('baseline_run_id'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.workspaceId, t.name] })],
+);
 export type ScenarioRow = typeof scenarios.$inferSelect;
 
 /** "Won't fix" / "false positive" decisions that carry across runs of a scenario (HW-502). */
@@ -159,6 +172,7 @@ export const dismissals = pgTable(
   'dismissals',
   {
     id: uuid('id').primaryKey().defaultRandom(),
+    workspaceId: text('workspace_id').notNull().default('default'),
     scenarioName: text('scenario_name').notNull(),
     title: text('title').notNull(),
     category: text('category').notNull(),
@@ -183,3 +197,65 @@ export const apiKeys = pgTable('api_keys', {
   revokedAt: timestamp('revoked_at', { withTimezone: true }),
 });
 export type ApiKeyRow = typeof apiKeys.$inferSelect;
+
+// ---------------------------------------------------------------- accounts (HW-601)
+
+export const users = pgTable('users', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  email: text('email').notNull().unique(),
+  name: text('name').notNull(),
+  /** scrypt: `salt:hash`, both hex. */
+  passwordHash: text('password_hash').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+export type UserRow = typeof users.$inferSelect;
+
+export const workspaces = pgTable('workspaces', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  /** HW-603: no new runs once this month's spend reaches it. */
+  monthlyCapUsd: doublePrecision('monthly_cap_usd').notNull().default(50),
+  /** HW-603: dollar cap for a single run. */
+  runCapUsd: doublePrecision('run_cap_usd').notNull().default(10),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+export type WorkspaceRow = typeof workspaces.$inferSelect;
+
+export const memberships = pgTable(
+  'memberships',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    workspaceId: text('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    role: text('role').$type<'owner' | 'member'>().notNull().default('member'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.workspaceId] })],
+);
+
+/** Server-side sessions: the cookie holds a random token; only its hash is stored. */
+export const sessions = pgTable('sessions', {
+  tokenHash: text('token_hash').primaryKey(),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  workspaceId: text('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const invites = pgTable('invites', {
+  tokenHash: text('token_hash').primaryKey(),
+  workspaceId: text('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  email: text('email').notNull(),
+  invitedBy: uuid('invited_by').references(() => users.id, { onDelete: 'set null' }),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  acceptedAt: timestamp('accepted_at', { withTimezone: true }),
+});

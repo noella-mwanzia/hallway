@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { Report } from '@hallway/shared';
 import { hallway } from '@/lib/hallway';
 import { issueMarkdown, newIssueUrl } from '@/lib/export';
+import { requireSession } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,7 +18,8 @@ export default async function ExportPage({
   const { id } = await params;
   const q = await searchParams;
   const { repo, store } = await hallway();
-  const found = await repo.getRun(id);
+  const { workspace } = await requireSession();
+  const found = await repo.getRunIn(workspace.id, id);
   if (!found?.run.report) notFound();
   const report = Report.parse(found.run.report);
   const ids = (Array.isArray(q.ids) ? q.ids : (q.ids ?? '').split(',')).filter(Boolean);

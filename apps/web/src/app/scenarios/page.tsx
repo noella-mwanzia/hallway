@@ -3,16 +3,20 @@ import { listBuiltinPersonas } from '@hallway/agent';
 import { hallway } from '@/lib/hallway';
 import { runScenario } from './actions';
 import ScenarioForm from './scenario-form';
+import { requireSession } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
 
 export default async function ScenariosPage() {
   const { repo } = await hallway();
-  const rows = await repo.listScenarios();
-  const personas = [...listBuiltinPersonas(), ...(await repo.listCustomPersonas())].map((p) => ({
-    id: p.id,
-    name: p.name,
-  }));
+  const { workspace } = await requireSession();
+  const rows = await repo.listScenarios(workspace.id);
+  const personas = [...listBuiltinPersonas(), ...(await repo.listCustomPersonas(workspace.id))].map(
+    (p) => ({
+      id: p.id,
+      name: p.name,
+    }),
+  );
   return (
     <section>
       <h1>Scenarios</h1>

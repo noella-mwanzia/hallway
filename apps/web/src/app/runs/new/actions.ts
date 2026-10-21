@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { listBuiltinPersonas, newRunId } from '@hallway/agent';
 import { defaultAllowlist, RunConfig } from '@hallway/shared';
 import { hallway } from '@/lib/hallway';
+import { requireSession } from '@/lib/session';
 
 export interface StartRunState {
   error?: string;
@@ -19,8 +20,9 @@ export async function startRun(_prev: StartRunState, form: FormData): Promise<St
     .map((s) => s.trim())
     .filter(Boolean);
   const { repo, runner } = await hallway();
-  const cast = [...listBuiltinPersonas(), ...(await repo.listCustomPersonas())].filter((p) =>
-    ids.includes(p.id),
+  const { workspace } = await requireSession();
+  const cast = [...listBuiltinPersonas(), ...(await repo.listCustomPersonas(workspace.id))].filter(
+    (p) => ids.includes(p.id),
   );
   if (cast.length === 0) return { error: 'Pick at least one persona.' };
   let base: string[];
@@ -47,7 +49,12 @@ export async function startRun(_prev: StartRunState, form: FormData): Promise<St
         .join('; '),
     };
   const runId = newRunId();
-  await repo.createRun({ id: runId, config: parsed.data, personas: cast });
+  await repo.createRun({
+    workspaceId: workspace.id,
+    id: runId,
+    config: parsed.data,
+    personas: cast,
+  });
   // Runs in the background on the server's job runner; the run page follows it.
   void runner.trigger('run.orchestrate', { runId }).catch(() => undefined);
   redirect(`/runs/${runId}`);

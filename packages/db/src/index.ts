@@ -4,3 +4,4 @@ export * from './client';
 export * from './repo';
 export * from './seed';
 export * from './recorder';
+export * from './accounts';
