@@ -8,6 +8,7 @@ import {
 import { PostgresRunRecorder, type Repo } from '@hallway/db';
 import type { Persona, Step } from '@hallway/shared';
 import type { ArtifactStore } from '@hallway/storage';
+import { assertWithinMonthlyCap, CapError, personaCap } from './caps';
 import { InfraError, type JobRunner } from './runner';
 
 export interface JobDeps {
@@ -43,6 +44,13 @@ export async function orchestrateRun(
 ): Promise<{ status: 'succeeded' | 'failed'; failedPersonas: string[] }> {
   const found = await deps.repo.getRun(runId);
   if (!found) throw new Error(`Run ${runId} not found.`);
+  try {
+    await assertWithinMonthlyCap(deps.repo, found.run.workspaceId);
+  } catch (e) {
+    if (!(e instanceof CapError)) throw e;
+    await deps.repo.setRunStatus(runId, 'failed', { error: e.message });
+    return { status: 'failed', failedPersonas: found.personas.map((p) => p.personaKey) };
+  }
   await deps.repo.setRunStatus(runId, 'running');
   const settled = await Promise.allSettled(
     found.personas.map((p) =>
@@ -92,9 +100,42 @@ export async function personaRun(
   if (!found || !row) throw new Error(`Persona ${personaKey} of run ${runId} not found.`);
   if (attempt > 1) await deps.repo.resetPersona(row.id);
   const recorder = new PostgresRunRecorder(deps.repo, runId, row.id);
+  // Spending caps (HW-603): this persona's share of the run cap and of the month's remainder.
+  let budget;
+  try {
+    budget = await assertWithinMonthlyCap(deps.repo, found.run.workspaceId);
+  } catch (e) {
+    if (!(e instanceof CapError)) throw e;
+    await deps.repo.startPersona(row.id);
+    await deps.repo.finishPersona(row.id, {
+      outcome: { status: 'blocked', blockedBy: 'budget', reason: e.message },
+      usage: {
+        model: 'none',
+        turns: 0,
+        inputTokens: 0,
+        outputTokens: 0,
+        cacheReadInputTokens: 0,
+        cacheCreationInputTokens: 0,
+        costUsd: 0,
+      },
+    });
+    return;
+  }
+  const config = {
+    ...found.run.config,
+    limits: {
+      ...found.run.config.limits,
+      maxCostUsd: personaCap(
+        found.run.config.limits.maxCostUsd,
+        found.personas.length,
+        budget.runCap,
+        budget.remaining,
+      ),
+    },
+  };
   try {
     await runPersonaToDir({
-      config: found.run.config,
+      config,
       persona: row.profile,
       model: deps.modelFor(row.profile),
       runId,

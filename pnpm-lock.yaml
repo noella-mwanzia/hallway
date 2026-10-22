@@ -242,7 +242,7 @@ importers:
         version: link:../storage
       '@trigger.dev/sdk':
         specifier: 4.0.4
-        version: 4.0.4(zod@3.25.76)
+        version: 4.0.4(zod@4.6.7)
       commander:
         specifier: 12.1.0
         version: 12.1.0
@@ -386,7 +386,7 @@ importers:
         version: link:../storage
       '@trigger.dev/sdk':
         specifier: 4.0.4
-        version: 4.0.4(zod@4.6.7)
+        version: 4.0.4(zod@3.25.76)
     devDependencies:
       '@hallway/config':
         specifier: workspace:*

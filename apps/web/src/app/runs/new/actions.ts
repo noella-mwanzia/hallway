@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation';
 import { listBuiltinPersonas, newRunId } from '@hallway/agent';
 import { defaultAllowlist, RunConfig } from '@hallway/shared';
-import { assertTargetsAllowed, DomainError } from '@hallway/jobs';
+import { assertTargetsAllowed, assertWithinMonthlyCap, CapError, DomainError } from '@hallway/jobs';
 import { hallway } from '@/lib/hallway';
 import { requireSession } from '@/lib/session';
 
@@ -51,11 +51,12 @@ export async function startRun(_prev: StartRunState, form: FormData): Promise<St
     };
   const runId = newRunId();
   try {
+    await assertWithinMonthlyCap(repo, workspace.id);
     await assertTargetsAllowed(repo, workspace.id, parsed.data, {
       allowLocal: process.env.HALLWAY_ALLOW_LOCAL_TARGETS === '1',
     });
   } catch (e) {
-    if (e instanceof DomainError) return { error: e.message };
+    if (e instanceof DomainError || e instanceof CapError) return { error: e.message };
     throw e;
   }
   await repo.createRun({

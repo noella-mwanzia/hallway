@@ -32,6 +32,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                 <Link href="/personas">Personas</Link>
                 <Link href="/settings/api-keys">API keys</Link>
                 <Link href="/settings/domains">Domains</Link>
+                <Link href="/settings/usage">Usage</Link>
                 <Link href="/settings/team">Team</Link>
               </>
             ) : null}

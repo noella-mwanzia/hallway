@@ -5,3 +5,4 @@ export * from './repo';
 export * from './seed';
 export * from './recorder';
 export * from './accounts';
+export { and, eq, sql } from 'drizzle-orm';

@@ -4,6 +4,7 @@ import { Report } from '@hallway/shared';
 import type { ArtifactStore } from '@hallway/storage';
 import { compareRun } from './compare';
 import type { JobRunner } from './runner';
+import { CapError } from './caps';
 import { DomainError } from './domains';
 import { createScenarioRun, ScenarioError } from './scenario';
 
@@ -141,6 +142,7 @@ export async function handleApi(req: Request, deps: ApiDeps): Promise<Response> 
     return json(404, { error: `No route ${req.method} ${url.pathname}.` });
   } catch (e) {
     if (e instanceof DomainError) return json(403, { error: e.message });
+    if (e instanceof CapError) return json(402, { error: e.message });
     if (e instanceof ScenarioError) return json(400, { error: e.message });
     return json(500, { error: 'Internal error.' });
   }

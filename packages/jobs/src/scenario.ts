@@ -1,5 +1,6 @@
 import { listBuiltinPersonas, newRunId } from '@hallway/agent';
 import type { Repo } from '@hallway/db';
+import { assertWithinMonthlyCap } from './caps';
 import { assertTargetsAllowed } from './domains';
 import { defaultAllowlist, renderTemplate, RunConfig, type Persona } from '@hallway/shared';
 
@@ -50,6 +51,7 @@ export async function createScenarioRun(
       `Scenario "${name}": ${parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`,
     );
   await assertTargetsAllowed(repo, ws, parsed.data, { allowLocal: opts.allowLocal ?? false });
+  await assertWithinMonthlyCap(repo, ws);
   const runId = opts.runId ?? newRunId();
   await repo.createRun({
     id: runId,

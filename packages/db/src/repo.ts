@@ -18,6 +18,7 @@ import {
   customPersonas,
   dismissals,
   domains,
+  workspaces,
   issues,
   personas,
   runs,
@@ -451,6 +452,54 @@ export class Repo {
     return rows.filter((r) => r.v).map((r) => r.d);
   }
 
+  /** Dollars spent by a workspace's runs since `since` (default: start of this UTC month). */
+  async spendSince(workspaceId: string, since = monthStart()): Promise<number> {
+    const [row] = await this.db
+      .select({ total: sql<number>`coalesce(sum(${runs.costUsd}), 0)::float` })
+      .from(runs)
+      .where(
+        and(eq(runs.workspaceId, workspaceId), sql`${runs.createdAt} >= ${since.toISOString()}`),
+      );
+    return row?.total ?? 0;
+  }
+
+  /** Runs, persona-minutes and dollars per UTC day for the last `days` days (HW-603). */
+  async usageByDay(
+    workspaceId: string,
+    days = 30,
+  ): Promise<{ day: string; runs: number; personaMinutes: number; costUsd: number }[]> {
+    const since = new Date(Date.now() - days * 86_400_000).toISOString();
+    const rows = await this.db.execute(sql`
+      select to_char(date_trunc('day', r.created_at at time zone 'UTC'), 'YYYY-MM-DD') as day,
+             count(distinct r.id)::int as runs,
+             coalesce(sum(extract(epoch from (p.finished_at - p.started_at)) / 60.0), 0)::float as persona_minutes,
+             coalesce(sum(p.cost_usd), 0)::float as cost_usd
+      from runs r left join personas p on p.run_id = r.id
+      where r.workspace_id = ${workspaceId} and r.created_at >= ${since}
+      group by 1 order by 1 desc`);
+    const list =
+      (rows as unknown as { rows?: Record<string, unknown>[] }).rows ??
+      (rows as unknown as Record<string, unknown>[]);
+    return list.map((r) => ({
+      day: String(r.day),
+      runs: Number(r.runs),
+      personaMinutes: Math.round(Number(r.persona_minutes) * 10) / 10,
+      costUsd: Math.round(Number(r.cost_usd) * 1e4) / 1e4,
+    }));
+  }
+
+  async setCaps(workspaceId: string, caps: { monthlyCapUsd?: number; runCapUsd?: number }) {
+    await this.db.update(workspaces).set(caps).where(eq(workspaces.id, workspaceId));
+  }
+
+  async getWorkspaceCaps(workspaceId: string) {
+    const [w] = await this.db
+      .select({ monthlyCapUsd: workspaces.monthlyCapUsd, runCapUsd: workspaces.runCapUsd })
+      .from(workspaces)
+      .where(eq(workspaces.id, workspaceId));
+    return w ?? { monthlyCapUsd: 50, runCapUsd: 10 };
+  }
+
   async addRunCost(runId: string) {
     await this.db.execute(
       sql`update runs set cost_usd = (select coalesce(sum(cost_usd), 0) from personas where run_id = ${runId}) where id = ${runId}`,
@@ -511,4 +560,8 @@ export class Repo {
 
 export function hashKey(key: string): string {
   return createHash('sha256').update(key).digest('hex');
+}
+
+export function monthStart(now = new Date()): Date {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
 }

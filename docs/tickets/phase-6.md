@@ -42,14 +42,22 @@ Stops Hallway from being pointed at sites the user doesn't own.
 - Tests: `packages/jobs/test/domains.test.ts` (each proof via injected DNS/HTTP, no real network; nothing else verifies; coverage rules; localhost rule; API 403 for an unverified domain and for localhost, nothing created). `apps/web/e2e/tenancy.spec.ts`: add a domain, see the proofs, an unverified start URL is refused when starting a run.
 
 ### HW-603 · Spending caps + usage page
-**Size:** M · **Depends on:** HW-206, HW-601 · **Status:** todo
+**Size:** M · **Depends on:** HW-206, HW-601 · **Status:** done
 
 **Scope**
 - Monthly workspace cap plus per-run caps, enforced in the jobs
 - Usage page: runs, persona-minutes and dollars by day
 
 **Acceptance**
-- [ ] Hitting the monthly cap stops new runs and clearly explains why
+- [x] Hitting the monthly cap stops new runs and clearly explains why
+
+**Notes**
+- Caps live on the workspace (`monthly_cap_usd` default $50, `run_cap_usd` default $10; migration 0005). `packages/jobs/src/caps.ts`:
+  - `assertWithinMonthlyCap`: refuses new work once this UTC month's spend reaches the cap, with a message that says how much was spent of what, when runs resume, and that an owner can raise the cap. Checked when a run is created (dashboard, scenarios, API: **402**) and again by `run.orchestrate` before starting (a run queued before the cap was hit ends `failed` with that message and never starts a browser).
+  - Per run, in the jobs: each persona's dollar cap becomes `min(its own cap, share of the run cap, share of the month's remainder)`, so a parallel cast can't overshoot either; a persona that would start after the month's cap is hit ends `blocked: budget` without running.
+- Usage page (Settings → Usage): this month's spend against the cap with a bar, per-day runs, persona-minutes and dollars for 30 days, and the cap form for owners.
+- `packages/jobs/test/caps.test.ts` (3): over the monthly cap, run creation throws the explained `CapError`, the API answers 402 with it, and a queued run fails without starting; a $0.20 run cap splits into $0.10 per persona and both personas stop `blocked: budget` inside it; usage by day and month spend.
+- Also: `jobs` and `db` tests get a 30 s per-test default (PGlite + scrypt under full parallel load), and `@hallway/db` re-exports drizzle's `and`/`eq`/`sql` so consumers don't install a second copy.
 
 ### HW-604 · Safety test suite
 **Size:** M · **Depends on:** HW-602 · **Status:** todo
