@@ -6,3 +6,4 @@ export * from './api';
 export * from './api-server';
 export * from './domains';
 export * from './caps';
+export * from './observe';

@@ -33,6 +33,13 @@ import {
  * Every JSON field is parsed with the shared Zod schemas before it is written, so the database
  * never holds a shape the rest of Hallway can't read.
  */
+/** `execute` returns `{ rows }` on PGlite and node-postgres, a plain array on postgres-js. */
+function rowsOf(result: unknown): Record<string, unknown>[] {
+  return (
+    (result as { rows?: Record<string, unknown>[] }).rows ?? (result as Record<string, unknown>[])
+  );
+}
+
 export class Repo {
   constructor(readonly db: HallwayDb) {}
 
@@ -477,10 +484,7 @@ export class Repo {
       from runs r left join personas p on p.run_id = r.id
       where r.workspace_id = ${workspaceId} and r.created_at >= ${since}
       group by 1 order by 1 desc`);
-    const list =
-      (rows as unknown as { rows?: Record<string, unknown>[] }).rows ??
-      (rows as unknown as Record<string, unknown>[]);
-    return list.map((r) => ({
+    return rowsOf(rows).map((r) => ({
       day: String(r.day),
       runs: Number(r.runs),
       personaMinutes: Math.round(Number(r.persona_minutes) * 10) / 10,
@@ -528,6 +532,82 @@ export class Repo {
   async getRunIn(workspaceId: string, id: string) {
     const r = await this.getRun(id);
     return r && r.run.workspaceId === workspaceId ? r : undefined;
+  }
+
+  /**
+   * Admin view (HW-605), across all workspaces: runs that failed, or where a persona crashed or
+   * was blocked (budget, error, limits), newest first. Each comes with what's needed to see why:
+   * the run's error, each troubled persona's error/outcome, and its last steps.
+   */
+  async failedRuns(limit = 50) {
+    const ids = await this.db.execute(sql`
+      select r.id from runs r
+      where r.status = 'failed' or exists (
+        select 1 from personas p where p.run_id = r.id
+          and (p.status = 'failed' or p.outcome_json->>'status' = 'blocked'))
+      order by r.created_at desc limit ${limit}`);
+    const out = [];
+    for (const { id } of rowsOf(ids) as { id: string }[]) {
+      const found = await this.getRun(id);
+      if (!found) continue;
+      const troubled = found.personas.filter(
+        (p) => p.status === 'failed' || p.outcome?.status === 'blocked',
+      );
+      out.push({
+        run: found.run,
+        personas: await Promise.all(
+          troubled.map(async (p) => ({
+            personaKey: p.personaKey,
+            name: p.name,
+            status: p.status,
+            error: p.error,
+            outcome: p.outcome,
+            costUsd: p.costUsd,
+            lastSteps: await this.recentSteps(p.id, 3),
+          })),
+        ),
+      });
+    }
+    return out;
+  }
+
+  /**
+   * Admin view (HW-605): finished runs from the last `days` days costing at least `factor` times
+   * the median run in that window (and at least $0.01), most expensive first.
+   */
+  async costOutliers(days = 30, factor = 3, limit = 20) {
+    const since = new Date(Date.now() - days * 86_400_000).toISOString();
+    const rows = await this.db.execute(sql`
+      with recent as (
+        select id, workspace_id, url, status, cost_usd, created_at from runs
+        where created_at >= ${since} and status in ('succeeded', 'failed')
+      ), m as (
+        select percentile_cont(0.5) within group (order by cost_usd) as median from recent
+      )
+      select recent.id, recent.workspace_id, recent.url, recent.status, recent.cost_usd::float as cost_usd,
+             m.median::float as median, recent.created_at
+      from recent, m
+      where recent.cost_usd >= greatest(m.median * ${factor}, 0.01)
+      order by recent.cost_usd desc limit ${limit}`);
+    return (
+      rowsOf(rows) as {
+        id: string;
+        workspace_id: string;
+        url: string;
+        status: string;
+        cost_usd: number;
+        median: number;
+        created_at: string | Date;
+      }[]
+    ).map((r) => ({
+      id: r.id,
+      workspaceId: r.workspace_id,
+      url: r.url,
+      status: r.status,
+      costUsd: r.cost_usd,
+      medianUsd: r.median,
+      createdAt: new Date(r.created_at),
+    }));
   }
 
   /** The last `n` steps, oldest first (the live view reads only these). */

@@ -32,6 +32,7 @@ export default defineConfig({
       timeout: 120_000,
       env: {
         HALLWAY_ALLOW_LOCAL_TARGETS: '1',
+        HALLWAY_ADMIN_EMAILS: 'demo@hallway.test',
         DATABASE_URL: join(dir, 'db'),
         ARTIFACTS_DIR: join(dir, 'artifacts'),
         HALLWAY_RUNS_DIR: join(dir, 'runs'),

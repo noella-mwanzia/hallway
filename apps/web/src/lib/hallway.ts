@@ -6,7 +6,7 @@ import {
   type ModelClient,
 } from '@hallway/agent';
 import { Accounts, openDb, Repo, type DbHandle } from '@hallway/db';
-import { JobRunner, registerTasks } from '@hallway/jobs';
+import { createLogger, JobRunner, registerTasks } from '@hallway/jobs';
 import type { Persona } from '@hallway/shared';
 import { artifactStoreFromEnv, type ArtifactStore } from '@hallway/storage';
 import { frameKey, frames, runEvents } from './live';
@@ -45,6 +45,8 @@ export function hallway(): Promise<Hallway> {
       store,
       rootDir: process.env.HALLWAY_RUNS_DIR ?? '.hallway/runs',
       modelFor,
+      // Structured JSON logs on stdout; errors also go here until Sentry is set up (owner inbox).
+      log: createLogger(),
       onRecorded: (runId, key, step) =>
         runEvents.emit(`run:${runId}`, step ? { key, step } : undefined),
       // Live view: keep the latest screencast frame of every persona in memory.

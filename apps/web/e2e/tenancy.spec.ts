@@ -33,6 +33,7 @@ test.describe('a second account in its own workspace (HW-601)', () => {
       `/runs/${RUN}/issues/m1`,
       `/runs/${RUN}/replay/keyboard-only?step=2`,
       `/runs/${RUN}/export?ids=m1`,
+      '/admin', // staff only
     ]) {
       const res = await page.goto(path);
       expect(res?.status(), path).toBe(404);

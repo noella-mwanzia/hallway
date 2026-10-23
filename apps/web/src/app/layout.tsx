@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { hallway } from '@/lib/hallway';
-import { currentSession } from '@/lib/session';
+import { currentSession, isAdmin } from '@/lib/session';
 import { signOut, switchWorkspace } from './auth-actions';
 import ThemeToggle from './theme-toggle';
 import './globals.css';
@@ -34,6 +34,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                 <Link href="/settings/domains">Domains</Link>
                 <Link href="/settings/usage">Usage</Link>
                 <Link href="/settings/team">Team</Link>
+                {isAdmin(s) ? <Link href="/admin">Admin</Link> : null}
               </>
             ) : null}
           </nav>

@@ -83,13 +83,21 @@ Stops Hallway from being pointed at sites the user doesn't own.
 - Agent tests now get a 30 s per-test default (real Chromium under full parallel load; a dialog test timed out at 5 s), like `jobs` and `db`.
 
 ### HW-605 · Observability
-**Size:** S · **Depends on:** HW-304 · **Status:** todo
+**Size:** S · **Depends on:** HW-304 · **Status:** done
 
 **Scope**
 - Structured logs with run/persona IDs, error tracking (Sentry), and an internal admin view of failed runs and cost outliers
 
 **Acceptance**
-- [ ] Any failed run can be traced to its cause from the admin view
+- [x] Any failed run can be traced to its cause from the admin view
+
+**Notes**
+- `packages/jobs/src/observe.ts`: a `Logger` (`child({ runId, personaKey })`, JSON-lines transport to stdout/stderr, memory transport for tests) and an `ErrorTracker` interface. Default tracker writes `error` records with the stack; `sentryTracker(Sentry)` sends to Sentry with `run_id`/`persona_key`/`workspace_id` tags. No Sentry dependency or DSN yet (owner inbox: accounts); a broken transport or tracker never breaks a run.
+- The jobs log `run started` / `run refused: monthly cap` / `run finished`, `persona started` (attempt, dollar cap) / `persona finished` (outcome, reason, steps, issues, cost) / `persona blocked: monthly cap`, and capture every infrastructure crash and synthesis failure. The web server and the Trigger.dev worker both pass `log: createLogger()`.
+- Admin view `/admin` (staff only: `HALLWAY_ADMIN_EMAILS`; anyone else gets a 404 and no nav link), across all workspaces:
+  - **Failed runs**: any run that failed, or where a persona crashed or ended `blocked`, with the run's error and, for each troubled persona, its status, outcome, **cause** (the infrastructure error or the outcome's reason) and its last three steps. With the run id, the JSON logs give the rest.
+  - **Cost outliers**: finished runs in the last 30 days at ≥ 3× the median run (and ≥ $0.01).
+- Tests: `packages/jobs/test/observe.test.ts` (3): a run with one fine persona, one whose model dies mid-run and one whose machinery crashes: every log record has the run id, the crash reaches the error tracker with the persona key, and `failedRuns` names both causes with last steps; cost outliers; transports/trackers that throw. Web e2e `admin.spec.ts`: a run against an unreachable URL shows up on `/admin` with its cause; `tenancy.spec.ts` checks a non-staff user gets 404.
 
 ### HW-606 · Docs
 **Size:** M · **Depends on:** HW-504 · **Status:** todo
