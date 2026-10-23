@@ -100,13 +100,19 @@ Stops Hallway from being pointed at sites the user doesn't own.
 - Tests: `packages/jobs/test/observe.test.ts` (3): a run with one fine persona, one whose model dies mid-run and one whose machinery crashes: every log record has the run id, the crash reaches the error tracker with the persona key, and `failedRuns` names both causes with last steps; cost outliers; transports/trackers that throw. Web e2e `admin.spec.ts`: a run against an unreachable URL shows up on `/admin` with its cause; `tenancy.spec.ts` checks a non-staff user gets 404.
 
 ### HW-606 · Docs
-**Size:** M · **Depends on:** HW-504 · **Status:** todo
+**Size:** M · **Depends on:** HW-504 · **Status:** done (offline)
 
 **Scope**
 - Quick start, writing personas, scenarios and CI, the GitHub Action, API reference, the safety model, and how costs work
 
 **Acceptance**
-- [ ] A new user can go from nothing to their first CI comment using only the docs
+- [x] A new user can go from nothing to their first CI comment using only the docs (walked through against the product offline; a real new user is the HW-608 outside-user check)
+
+**Notes**
+- `docs/guide/`: README (reading order), quick start (run the dashboard, verify a domain, first run, CLI, live mode, team deployment env vars), personas (built-in cast, YAML format with every field and range, what gets reported), scenarios and CI (templates, baselines, new/still present/fixed/dismissed, dismissals, CLI `--scenario --fail-on`), the GitHub Action (secret, workflow, inputs/outputs, the comment, 402/403 troubleshooting), API reference (auth, three endpoints with real response shapes, errors), safety model, costs (per-persona/run/month caps, rough prices from `pricing.ts`). The root README now points at the guide and lists every package.
+- Every UI label, route, field name, status value and response shape in the guide was checked against the code (several fixed: the meta tag is `hallway-verification`, comparison counts are `still_present`/`dismissed`, button names).
+- The walk-through found a real trap: `pnpm db:seed` (repo root) and `pnpm --filter web start` (apps/web) resolve the default `.hallway/db` from different folders, so the demo account wouldn't exist. The quick start sets absolute `DATABASE_URL`/`ARTIFACTS_DIR` first; re-checked from a clean clone at the Phase 6 exit.
+- Why `done (offline)`: "a new user … using only the docs" needs a person and a deployed dashboard; that's the HW-608 outside-user item in the owner inbox. The CI-comment path itself is verified offline (HW-504, against a local GitHub stand-in).
 
 ### HW-607 · Landing page
 **Size:** M · **Depends on:** HW-404 · **Status:** todo
