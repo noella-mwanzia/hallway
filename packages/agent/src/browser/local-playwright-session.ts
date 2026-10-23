@@ -112,6 +112,13 @@ export class LocalPlaywrightSession implements BrowserSession {
       }
     });
     page.on('framenavigated', (frame) => {
+      // Last line: the main frame landed somewhere off the allowlist anyway. Record it and go back.
+      if (frame === page.mainFrame() && !isAllowed(options.allowlist, frame.url())) {
+        session.record(frame.url(), 'off_allowlist', true);
+        session.beginRestore();
+        session.doRestore();
+        return;
+      }
       if (
         frame === page.mainFrame() &&
         session.restorePending &&
@@ -166,7 +173,38 @@ export class LocalPlaywrightSession implements BrowserSession {
       await route.abort(navigation ? 'aborted' : 'blockedbyclient');
       return;
     }
+    // Throttling is CDP emulation in the page's network stack, which route.fetch bypasses; under
+    // throttling the framenavigated backstop below handles such a hop instead.
+    if (navigation && this.pinsPort && this.options.constraints.network === 'unthrottled') {
+      // The resolver rules work on hostnames, so a redirect to another port on an allowed host
+      // would get through, and the route never sees redirect hops. Fetch the hop ourselves.
+      const response = await route.fetch({ maxRedirects: 0 });
+      const location =
+        response.status() >= 300 && response.status() < 400
+          ? response.headers()['location']
+          : undefined;
+      if (location) {
+        const next = new URL(location, url).href;
+        const hopReason: BlockReason | undefined = !isAllowed(this.options.allowlist, next)
+          ? 'off_allowlist'
+          : this.options.blockPaymentUrls && isPaymentUrl(next)
+            ? 'payment_url'
+            : undefined;
+        if (hopReason) {
+          this.record(next, hopReason, true);
+          await route.abort('aborted');
+          return;
+        }
+      }
+      await route.fulfill({ response });
+      return;
+    }
     await route.continue();
+  }
+
+  /** Some allowlist entry names a port (`host:8080`), which the resolver rules can't enforce. */
+  private get pinsPort(): boolean {
+    return this.options.allowlist.some((p) => /:\d{1,5}$/.test(p.trim()));
   }
 
   /** A refused redirect is being undone; callers wait for it before reading the page. */
