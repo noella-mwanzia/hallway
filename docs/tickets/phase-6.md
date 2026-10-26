@@ -115,13 +115,20 @@ Stops Hallway from being pointed at sites the user doesn't own.
 - Why `done (offline)`: "a new user … using only the docs" needs a person and a deployed dashboard; that's the HW-608 outside-user item in the owner inbox. The CI-comment path itself is verified offline (HW-504, against a local GitHub stand-in).
 
 ### HW-607 · Landing page
-**Size:** M · **Depends on:** HW-404 · **Status:** todo
+**Size:** M · **Depends on:** HW-404 · **Status:** done (offline)
 
 **Scope**
 - "Hallway testing, without the hallway." A hero section with a recorded live-grid demo, a demo-buggy before/after, and a waitlist or sign-up link
 
 **Acceptance**
-- [ ] The page passes Hallway's own run with no blocker or major issues
+- [ ] The page passes Hallway's own run with no blocker or major issues (live check: owner inbox item 13; offline checks below pass)
+
+**Notes**
+- `/` is now the landing page for signed-out visitors (signed in still goes to `/runs`): the headline, a short explanation, **Create an account** (→ `/signup`) and the guide; a recorded live grid (`public/landing/live-grid.webm`, 0.8 MB, with a PNG poster) of six personas on demo-buggy, captioned honestly as scripted stand-ins; three "what you get" cards; a demo-buggy **before/after** (the `offscreen-mobile-error` bug on a phone: the wrong-password message is off-screen, then visible); a closing call to action; footer with terms, guide and sign-in. Plain CSS in `globals.css`, light and dark.
+- Images were captured from the real apps with a throwaway Playwright spec (not kept, so CI doesn't re-record them).
+- `/terms`: terms and acceptable use in plain words (only test sites you own, no load-testing/scraping/buying, no production data, test credentials only, AI reports can be wrong, data and costs). Marked as a draft for the owner to review (HW-608).
+- `e2e/landing.spec.ts` (4): hero, demo and before/after render; every image has alt text and loads; the sign-up link works from the keyboard; no horizontal overflow at 375 px; terms reachable and public; signed in, `/` still goes to `/runs`.
+- Why `done (offline)`: "passes Hallway's own run" means live personas; queued as inbox item 13.
 
 ### HW-608 · Launch checklist
 **Size:** S · **Depends on:** all of Phase 6 · **Status:** todo
