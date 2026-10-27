@@ -22,6 +22,10 @@ export class AccountError extends Error {}
 const tokenHash = (t: string) => createHash('sha256').update(t).digest('hex');
 const SESSION_DAYS = 14;
 
+/** Sign-in throttling: this many wrong passwords per email, then a pause until the window ends. */
+export const MAX_FAILED_SIGN_INS = 10;
+export const SIGN_IN_WINDOW_MS = 15 * 60_000;
+
 export function hashPassword(password: string): string {
   const salt = randomBytes(16);
   return `${salt.toString('hex')}:${scryptSync(password, salt, 64).toString('hex')}`;
@@ -84,16 +88,32 @@ export class Accounts {
     return ws!;
   }
 
+  /** Failed sign-ins per email in the current window (per process; see the security review). */
+  private readonly failures = new Map<string, { count: number; since: number }>();
+
   async signIn(emailRaw: string, password: string): Promise<string> {
-    const [user] = await this.db
-      .select()
-      .from(users)
-      .where(eq(users.email, emailRaw.trim().toLowerCase()));
+    const email = emailRaw.trim().toLowerCase();
+    const now = Date.now();
+    const f = this.failures.get(email);
+    if (f && now - f.since > SIGN_IN_WINDOW_MS) this.failures.delete(email);
+    const current = this.failures.get(email);
+    if (current && current.count >= MAX_FAILED_SIGN_INS) {
+      const minutes = Math.ceil((current.since + SIGN_IN_WINDOW_MS - now) / 60_000);
+      throw new AccountError(
+        `Too many wrong passwords for this email. Try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`,
+      );
+    }
+    const [user] = await this.db.select().from(users).where(eq(users.email, email));
     // Same message either way, and always do the hashing work.
     const ok = user
       ? verifyPassword(password, user.passwordHash)
       : (verifyPassword(password, hashPassword('x')), false);
-    if (!user || !ok) throw new AccountError('Wrong email or password.');
+    if (!user || !ok) {
+      const prev = this.failures.get(email);
+      this.failures.set(email, { count: (prev?.count ?? 0) + 1, since: prev?.since ?? now });
+      throw new AccountError('Wrong email or password.');
+    }
+    this.failures.delete(email);
     const [m] = await this.db.select().from(memberships).where(eq(memberships.userId, user.id));
     if (!m) throw new AccountError('This account has no workspace.');
     return this.createSession(user.id, m.workspaceId);

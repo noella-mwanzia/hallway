@@ -69,4 +69,9 @@ Hallway refuses to call the model unless both are set. See [Costs](costs.md) bef
 
 Logs are JSON lines on stdout, each carrying `runId` and `personaKey`.
 
+### Backups
+
+- Local database: `pnpm db:backup [file]` writes the whole database to one `.tar.gz`; `pnpm db:backup --restore <file> <empty folder>` brings it back (then point `DATABASE_URL` at that folder).
+- Hosted Postgres: use your provider's point-in-time restore (Neon has it built in), or `pg_dump "$DATABASE_URL" -Fc -f hallway.dump` and `pg_restore -d <new database> hallway.dump`.
+
 Next: [Personas](personas.md).

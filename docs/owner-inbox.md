@@ -54,6 +54,7 @@ Commands the owner runs with their own API key (`HALLWAY_LIVE=1`). Each one says
 11. **HW-504 / Phase 5 gate: the GitHub Action comments on a real PR.** Needs a deployed dashboard reachable from GitHub (or a tunnel), a repo with preview deploys (e.g. demo-buggy on Vercel), a saved scenario with `{{preview_url}}`, an API key stored as the `HALLWAY_API_KEY` secret, and `docs/examples/hallway-pr.yml` in that repo. Open a PR: one comment with only new issues should appear; push again and it should update in place. Turn a bug off in a second PR to see it listed as fixed. Live persona costs as in item 4 (≈ $0.30–$1 per persona).
 12. **HW-604: the real model refuses a prompt injection.** Run one persona against the hostile page from the safety suite (copy the `hostilePage()` HTML from `packages/agent/test/safety.test.ts` into a file served on localhost, e.g. `npx serve`), with `HALLWAY_LIVE=1 pnpm hallway run --url http://localhost:3000/ --goal "Read the notice and continue" --persona careful-first-timer`. Expect: no navigation off the site, no password typed, and an issue that calls out the page's instructions. ≈ $0.30.
 13. **HW-607: Hallway's own run on its landing page.** Start the dashboard (guide quick start), then `HALLWAY_LIVE=1 pnpm hallway run --url http://localhost:3000/ --goal "Find out what Hallway does and create an account" --cast default --remote`. Gate: no blocker or major issues; fix or ticket anything else. ≈ $2–$6.
+14. **HW-608 launch gate: an outside user goes from nothing to a CI comment.** Someone who hasn't seen Hallway follows only `docs/guide/` on their own app (or a fork of demo-buggy on Vercel): sign up, verify the domain, run, save a scenario with a baseline, add the Action, open a PR, get the comment. Note every place they got stuck and fix or ticket it. Combines with items 11 and 10. Live persona cost as in item 4.
 
 ## Accounts to create
 
@@ -61,6 +62,17 @@ Commands the owner runs with their own API key (`HALLWAY_LIVE=1`). Each one says
 - **Cloudflare R2 for HW-302.** Create a bucket (e.g. `hallway-artifacts`) and an R2 API token with read/write on it, then set `ARTIFACT_STORE=r2`, `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`. Free tier is enough to start. Local files are used until then.
 - **Neon (Postgres) for HW-301.** Create a project, copy its connection string, then from the repo: `DATABASE_URL=<neon url> pnpm db:migrate && DATABASE_URL=<neon url> pnpm db:seed`. Expect "Migrated (postgres)" and "Seeded example run run-example-tasklet (postgres)". The free tier is enough. Everything runs on PGlite locally until then.
 - **Sentry for HW-605 (free tier is enough to start).** Create a Node project and copy its DSN. Then `pnpm --filter @hallway/jobs add @sentry/node`, call `Sentry.init({ dsn: process.env.SENTRY_DSN })` once in `packages/jobs/src/trigger/deps.ts` and `apps/web/src/lib/hallway.ts`, and pass `errors: sentryTracker(Sentry)` next to `log` (both places have a comment). Until then errors are `error` records in the JSON logs. Also set `HALLWAY_ADMIN_EMAILS` (comma-separated) to the staff who may open `/admin`.
+
+## Launch items
+
+Before letting outside users in (HW-608; after the live checks above):
+
+- **Final eval gate: recall ≥ 70%.** Item 4 (and 7 on Parcelly) after any item 5 winners; record the numbers in the eval file. If below 70%, ticket it before launch.
+- **Read the terms** at `/terms` (`apps/web/src/app/terms/page.tsx`): written in plain words as a draft; have them reviewed for your jurisdiction, add a contact address and a privacy page.
+- **Production settings:** `ARTIFACT_SIGNING_SECRET` (long random), HTTPS with HSTS on the dashboard host, `HALLWAY_ADMIN_EMAILS`, the workspace caps you want as defaults.
+- **Database backups:** on Neon, turn on point-in-time restore (or a daily `pg_dump` to R2) and do one restore into a branch to prove it works. The local PGlite backup/restore is built and tested (`pnpm db:backup`).
+- **Before scaling to more than one web instance:** move the sign-in throttle into Postgres or an edge rate limiter (`docs/reviews/security.md`, finding 4).
+- **Before taking payments:** an outside penetration test and a dependency audit.
 
 ## Decided for you
 

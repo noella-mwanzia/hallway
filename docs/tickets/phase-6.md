@@ -131,10 +131,26 @@ Stops Hallway from being pointed at sites the user doesn't own.
 - Why `done (offline)`: "passes Hallway's own run" means live personas; queued as inbox item 13.
 
 ### HW-608 · Launch checklist
-**Size:** S · **Depends on:** all of Phase 6 · **Status:** todo
+**Size:** S · **Depends on:** all of Phase 6 · **Status:** blocked (owner)
 
 **Scope**
 - Final eval (recall ≥ 70%), a security pass over auth and tenancy, a backup/restore test of the database, and the terms of service / acceptable-use page (only test sites you own)
 
 **Acceptance**
-- [ ] Every item checked, and the gate demonstrated by an outside user
+- [ ] Every item checked, and the gate demonstrated by an outside user (the offline items are done; the final eval and the outside user need the owner)
+
+**Notes**
+- **Security pass over auth and tenancy: done.** `docs/reviews/security.md`. Three real problems found and fixed with tests:
+  - no sign-in throttling, now 10 wrong passwords per email per 15 minutes;
+  - artifact links in production were signed with the repo's public dev secret when `ARTIFACT_SIGNING_SECRET` was unset, now a random per-process secret;
+  - an open redirect after sign-in via `next=/\host`.
+
+  Two low findings are accepted with reasons. Everything else checked is listed in the review.
+- **Database backup/restore test: done.** `backupTo`/`restoreFrom` (`packages/db/src/backup.ts`), using PGlite's data-dir dump, and `pnpm db:backup [file]` / `pnpm db:backup --restore <file> <empty folder>`.
+  - `packages/db/test/security.test.ts` backs up a database with the example run, an account and a session, restores it into a new folder, and gets the same run, issues and a working session back. It also refuses to restore over a non-empty folder.
+  - Also checked by hand with the CLI: seed, back up (4.3 MB), restore, read the run.
+  - Hosted Postgres uses the provider's point-in-time restore or `pg_dump`. Proving that on Neon is a launch item.
+- **Terms of service / acceptable use: done (draft).** `/terms` says only test sites you own (HW-607). A legal review is a launch item.
+- **Final eval (recall ≥ 70%): owner.** Needs live runs (inbox live check 4; Launch items).
+- **Outside user demonstrating the gate: owner.** Inbox live check 14.
+- Why `blocked (owner)`: the remaining two items need live model runs and a real person.

@@ -32,6 +32,14 @@ test.describe('landing page (HW-607)', () => {
     expect(overflow).toBeLessThanOrEqual(0);
   });
 
+  test('signing in never redirects to another site (HW-608 security pass)', async ({ page }) => {
+    await page.goto(`/login?next=${encodeURIComponent('/\\evil.example.com/x')}`);
+    await page.getByLabel('Email').fill('demo@hallway.test');
+    await page.getByLabel('Password').fill('hallway-demo-password');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page).toHaveURL(/localhost:\d+\/runs$/);
+  });
+
   test('terms and acceptable use are public', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('link', { name: 'Terms and acceptable use' }).click();

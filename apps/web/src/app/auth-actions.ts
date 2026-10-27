@@ -3,17 +3,13 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { AccountError } from '@hallway/db';
+import { safeNext } from '@/lib/safe-next';
 import { hallway } from '@/lib/hallway';
 import { currentSession, requireSession, SESSION_COOKIE, setSessionCookie } from '@/lib/session';
 
 export interface AuthState {
   error?: string;
 }
-
-const safeNext = (n: FormDataEntryValue | null) => {
-  const s = String(n ?? '');
-  return s.startsWith('/') && !s.startsWith('//') ? s : '/runs';
-};
 
 export async function signUp(_prev: AuthState, form: FormData): Promise<AuthState> {
   const { accounts } = await hallway();

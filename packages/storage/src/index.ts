@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, normalize, sep } from 'node:path';
 import { AwsClient } from 'aws4fetch';
@@ -176,7 +176,19 @@ export function artifactStoreFromEnv(env: NodeJS.ProcessEnv = process.env): Arti
   }
   return new LocalFsArtifactStore(
     env.ARTIFACTS_DIR ?? '.hallway/artifacts',
-    env.ARTIFACT_SIGNING_SECRET ?? 'hallway-local-dev-secret',
+    env.ARTIFACT_SIGNING_SECRET ?? defaultSigningSecret(env),
     env.HALLWAY_WEB_URL ?? 'http://localhost:3000',
   );
+}
+
+let processSecret: string | undefined;
+/**
+ * Without ARTIFACT_SIGNING_SECRET: a fixed secret in development (links survive restarts), but in
+ * production a random one per process, so links can't be forged with a value from this repo.
+ * Links then stop working after a restart; set the variable in production.
+ */
+function defaultSigningSecret(env: Record<string, string | undefined>): string {
+  if (env.NODE_ENV !== 'production') return 'hallway-local-dev-secret';
+  processSecret ??= randomBytes(32).toString('base64url');
+  return processSecret;
 }
