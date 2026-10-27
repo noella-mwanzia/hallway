@@ -3,6 +3,22 @@
 import { useEffect, useState } from 'react';
 import type { RunState, TileState, TileStep } from '@/lib/live';
 
+/**
+ * Takes a database read (`next`) over the current state, except where a tile already shows a newer
+ * pushed step: steps are pushed before they're written, so a read can lag behind them.
+ */
+function merge(cur: RunState, next: RunState): RunState {
+  return {
+    ...next,
+    personas: next.personas.map((p) => {
+      const mine = cur.personas.find((c) => c.key === p.key);
+      return mine?.last && (!p.last || mine.last.idx > p.last.idx)
+        ? { ...p, last: mine.last, steps: Math.max(p.steps, mine.steps), feed: mine.feed }
+        : p;
+    }),
+  };
+}
+
 /** Live grid of persona tiles: screen, current step, thought, issues, status. Click to expand. */
 export default function LiveRun({ runId, initial }: { runId: string; initial: RunState }) {
   const [state, setState] = useState(initial);
@@ -10,9 +26,12 @@ export default function LiveRun({ runId, initial }: { runId: string; initial: Ru
   const [open, setOpen] = useState<string | null>(null);
   // When the live stream connected: steps before it arrive as catch-up, not as live updates.
   const [streamOpenAt, setStreamOpenAt] = useState<number | null>(null);
-  // Fallback: when the page refreshes with newer server data (e.g. the stream dropped), use it.
+  // Fallback: when the page refreshes with newer server data (e.g. the stream dropped), use it,
+  // without stepping a tile back to an older step than one already pushed.
   useEffect(() => {
-    setState((cur) => (JSON.stringify(cur) === JSON.stringify(initial) ? cur : initial));
+    setState((cur) =>
+      JSON.stringify(cur) === JSON.stringify(initial) ? cur : merge(cur, initial),
+    );
   }, [initial]);
 
   useEffect(() => {
@@ -21,16 +40,7 @@ export default function LiveRun({ runId, initial }: { runId: string; initial: Ru
     es.addEventListener('open', () => setStreamOpenAt((t) => t ?? Date.now()));
     es.addEventListener('state', (e) => {
       const next = JSON.parse((e as MessageEvent).data) as RunState;
-      // A pushed step can be newer than the database read behind this state; keep it.
-      setState((cur) => ({
-        ...next,
-        personas: next.personas.map((p) => {
-          const mine = cur.personas.find((c) => c.key === p.key);
-          return mine?.last && (!p.last || mine.last.idx > p.last.idx)
-            ? { ...p, last: mine.last, steps: Math.max(p.steps, mine.steps), feed: mine.feed }
-            : p;
-        }),
-      }));
+      setState((cur) => merge(cur, next));
     });
     es.addEventListener('step', (e) => {
       const { key, last } = JSON.parse((e as MessageEvent).data) as { key: string; last: TileStep };
