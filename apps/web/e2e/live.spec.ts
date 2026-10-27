@@ -56,8 +56,9 @@ test('live view: every tile updates within 2 seconds of each step, with the live
   const lags = all.filter((l) => l.stepAt >= openAt).map((l) => l.lag);
   const catchUp = all.filter((l) => l.stepAt < openAt).map((l) => l.lag);
   expect(lags.length).toBeGreaterThanOrEqual(cast.length * 3);
+  const sorted = [...lags].sort((a, b) => a - b);
   console.log(
-    `tile updates: ${lags.length}, slowest ${Math.max(...lags)} ms; catch-up before the stream connected: ${catchUp.length}, oldest ${catchUp.length ? Math.max(...catchUp) : 0} ms`,
+    `tile updates: ${lags.length}, median ${sorted[Math.floor(sorted.length / 2)]} ms, p95 ${sorted[Math.floor(sorted.length * 0.95)]} ms, over 2 s: ${lags.filter((l) => l >= 2_000).length}, slowest ${Math.max(...lags)} ms; catch-up before the stream connected: ${catchUp.length}, oldest ${catchUp.length ? Math.max(...catchUp) : 0} ms`,
   );
   expect(Math.max(...lags)).toBeLessThan(2_000);
 
