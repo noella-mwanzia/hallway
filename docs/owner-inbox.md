@@ -4,7 +4,32 @@ Everything that needs the owner, collected here so they're only contacted once, 
 
 ## Finish checklist
 
-*(Written when all work is done: live checks first, then accounts, then launch.)*
+Everything the build couldn't do without you, in order. Details for each step are in the sections below. Budget for all the live steps is about $60–$200, mostly the evals and experiments in steps 4–6.
+
+**Live checks (your API key, `HALLWAY_LIVE=1`; no accounts needed)**
+
+1. Item 1: one live persona on clean demo-buggy (Phase 1 gate). ≈ $1.
+2. Item 3: LLM judge agreement with the hand labels (≥ 90%). Cents.
+3. Item 2: Phase 1 baseline, 3 personas × 3 runs.
+4. Item 5, then item 4: prompt and tool experiments, then the full-cast eval. This is the **recall ≥ 70% launch gate** (HW-202/HW-608) and also covers item 8 (synthesizer merges).
+5. Item 7: the same eval on Parcelly (does it generalise?).
+6. Item 6: Sonnet vs default-model personas (optional cost saving).
+7. Item 12: the real model refuses a prompt injection.
+8. Item 13: Hallway's own run on its landing page (no blocker or major).
+
+**Accounts (each unlocks the hosted path; free tiers to start)**
+
+9. Neon, then Cloudflare R2, then Trigger.dev (see "Accounts to create"), then item 9: 5- and 10-persona runs on the deployed worker.
+10. Sentry, plus `HALLWAY_ADMIN_EMAILS`.
+
+**Launch**
+
+11. Deploy the dashboard with the production settings under "Launch items" (signing secret, HTTPS, Postgres backups proven by a restore).
+12. Item 11: the GitHub Action comments on a real PR.
+13. Item 10: first-user test with two real people.
+14. Item 14: an outside user goes from nothing to a CI comment using only the guide (**the launch gate**).
+15. The rest of "Launch items": terms reviewed, the shared sign-in limiter before scaling, a pen test before taking payments.
+16. Skim "Decided for you" and change anything you disagree with.
 
 ## Live checks to run
 

@@ -35,6 +35,14 @@ Fresh clone of `phase-5`: `pnpm install --frozen-lockfile`, `pnpm turbo run buil
 
 The merged `main` (45738869179) failed in `web:e2e`: the live-view latency test measured 2.8 s on GitHub's 2-CPU runner (5 browsers + dashboard + demo app). Rather than loosen the 2 s bound, the live view now does less work per update: it reads only each persona's last 40 steps and a step count instead of every step, and the screencast sends smaller, less frequent frames (480 px, every 4th frame, quality 40). The next run still measured 2.25 s, so the database read came out of the critical path: the job runner's event now carries the recorded step and the stream pushes it to the tile immediately (a `step` message), with the periodic full refresh kept for status and counts; frames are capped at ~1/s per persona. Re-pushed.
 
+**Later, during Phase 6:** CI still measured 2.2–2.6 s. Four more changes, each on `phase-5` and re-merged:
+- the step is pushed before the database write;
+- the stream reads state once a second instead of on every step;
+- the test judges only steps that ended after the stream connected (that turned out not to matter: there was no catch-up);
+- the dashboard's offline stand-in pauses 750 ms per turn, still several times faster than a real model turn, which leaves the browser idle.
+
+The new spread logging then showed the real cause. The median was 50 ms, but a few updates spiked to 1.6–2.6 s: the run page's 4-second server refresh replaced the live state with a database read that could be older than steps already pushed, so a tile briefly **stepped back** to an older step. Fixed by merging refreshes newest-step-wins. CI on `main` then went green (45886614822: slowest update 262 ms, none over 2 s). The 2 s bound never changed.
+
 ## Verdict
 
 **Go.** All Phase 5 tickets are done or done (offline); live checks queued. Merge `phase-5` into `main` with `--no-ff`, push, cut `phase-6`.
