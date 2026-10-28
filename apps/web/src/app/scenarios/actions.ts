@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { createScenarioRun } from '@hallway/jobs';
 import { Scenario } from '@hallway/shared';
 import { hallway } from '@/lib/hallway';
+import { requireSession } from '@/lib/session';
 
 export interface ScenarioState {
   error?: string;
@@ -27,17 +28,22 @@ export async function saveScenario(_prev: ScenarioState, form: FormData): Promis
         .join('; '),
     };
   const { repo } = await hallway();
-  await repo.saveScenario(r.data);
+  const { workspace } = await requireSession();
+  await repo.saveScenario(r.data, workspace.id);
   redirect('/scenarios');
 }
 
 /** One click: create a run from the scenario and start it. */
 export async function runScenario(form: FormData): Promise<void> {
   const { repo, runner } = await hallway();
+  const { workspace } = await requireSession();
   const vars: Record<string, string> = {};
   const preview = String(form.get('preview_url') ?? '').trim();
   if (preview) vars.preview_url = preview.replace(/\/$/, '');
-  const { runId } = await createScenarioRun(repo, String(form.get('name')), vars);
+  const { runId } = await createScenarioRun(repo, String(form.get('name')), vars, {
+    workspaceId: workspace.id,
+    allowLocal: process.env.HALLWAY_ALLOW_LOCAL_TARGETS === '1',
+  });
   void runner.trigger('run.orchestrate', { runId }).catch(() => undefined);
   redirect(`/runs/${runId}`);
 }

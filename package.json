@@ -18,7 +18,8 @@
     "prepare": "husky",
     "hallway": "node --conditions=@hallway/source --import tsx packages/cli/src/bin.ts",
     "db:migrate": "node --conditions=@hallway/source --import tsx packages/db/src/bin/migrate.ts",
-    "db:seed": "node --conditions=@hallway/source --import tsx packages/db/src/bin/seed.ts"
+    "db:seed": "node --conditions=@hallway/source --import tsx packages/db/src/bin/seed.ts",
+    "db:backup": "node --conditions=@hallway/source --import tsx packages/db/src/bin/backup.ts"
   },
   "devDependencies": {
     "@hallway/config": "workspace:*",

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { listBuiltinPersonas } from '@hallway/agent';
 import type { Persona } from '@hallway/shared';
 import { hallway } from '@/lib/hallway';
+import { requireSession } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,8 +28,9 @@ function Card({ p, children }: { p: Persona; children?: React.ReactNode }) {
 
 export default async function PersonasPage() {
   const { repo } = await hallway();
+  const { workspace } = await requireSession();
   const builtins = listBuiltinPersonas();
-  const custom = await repo.listCustomPersonas();
+  const custom = await repo.listCustomPersonas(workspace.id);
   return (
     <section>
       <div className="row" style={{ justifyContent: 'space-between' }}>

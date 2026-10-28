@@ -5,8 +5,8 @@ import {
   startScreencast,
   type ModelClient,
 } from '@hallway/agent';
-import { openDb, Repo, type DbHandle } from '@hallway/db';
-import { JobRunner, registerTasks } from '@hallway/jobs';
+import { Accounts, openDb, Repo, type DbHandle } from '@hallway/db';
+import { createLogger, JobRunner, registerTasks } from '@hallway/jobs';
 import type { Persona } from '@hallway/shared';
 import { artifactStoreFromEnv, type ArtifactStore } from '@hallway/storage';
 import { frameKey, frames, runEvents } from './live';
@@ -14,6 +14,7 @@ import { frameKey, frames, runEvents } from './live';
 export interface Hallway {
   handle: DbHandle;
   repo: Repo;
+  accounts: Accounts;
   store: ArtifactStore;
   runner: JobRunner;
   offline: boolean;
@@ -56,6 +57,8 @@ export function hallway(): Promise<Hallway> {
       store,
       rootDir: process.env.HALLWAY_RUNS_DIR ?? '.hallway/runs',
       modelFor,
+      // Structured JSON logs on stdout; errors also go here until Sentry is set up (owner inbox).
+      log: createLogger(),
       onRecorded: (runId, key, step) =>
         runEvents.emit(`run:${runId}`, step ? { key, step } : undefined),
       // Live view: keep the latest screencast frame of every persona in memory.
@@ -64,7 +67,14 @@ export function hallway(): Promise<Hallway> {
         return startScreencast(session, (f) => frames.set(key, f));
       },
     });
-    return { handle, repo, store, runner, offline: process.env.HALLWAY_LIVE !== '1' };
+    return {
+      handle,
+      repo,
+      accounts: new Accounts(handle.db),
+      store,
+      runner,
+      offline: process.env.HALLWAY_LIVE !== '1',
+    };
   })();
   return g.__hallway;
 }

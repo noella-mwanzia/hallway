@@ -3,7 +3,7 @@ import { mkdtemp } from 'node:fs/promises';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import {
   ArtifactKeyError,
   artifactStoreFromEnv,
@@ -71,6 +71,21 @@ describe('artifact stores: the same run works with either, chosen by env', () =>
     expect(local.verify(key, exp, url.searchParams.get('sig')!)).toBe(true);
     expect(local.verify('runs/r1/p1/other.png', exp, url.searchParams.get('sig')!)).toBe(false);
     expect(local.verify(key, exp, url.searchParams.get('sig')!, exp + 1)).toBe(false); // expired
+  });
+
+  it('without a signing secret, production never signs with the public development value', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'hallway-art-'));
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1_800_000_000_000); // same expiry each time
+    onTestFinished(() => now.mockRestore());
+    const sigOf = async (env: Record<string, string>) =>
+      new URL(
+        await artifactStoreFromEnv({ ARTIFACTS_DIR: dir, ...env }).signedUrl('k', 60),
+      ).searchParams.get('sig');
+    const dev = await sigOf({});
+    expect(await sigOf({ ARTIFACT_SIGNING_SECRET: 'hallway-local-dev-secret' })).toBe(dev);
+    const prod = await sigOf({ NODE_ENV: 'production' });
+    expect(prod).not.toBe(dev);
+    expect(await sigOf({ NODE_ENV: 'production' })).toBe(prod); // stable within the process
   });
 
   it('R2 (S3 API) against a local S3-compatible server', async () => {

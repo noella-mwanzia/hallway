@@ -48,7 +48,8 @@ export async function remoteRunCommand(
       repo,
       opts.scenario,
       opts.vars ?? {},
-      opts.runId ? { runId: opts.runId } : {},
+      // CLI runs on this machine may target localhost (HW-602).
+      { ...(opts.runId ? { runId: opts.runId } : {}), allowLocal: true },
     );
     runId = created.runId;
     config = created.config;

@@ -12,6 +12,13 @@ beforeEach(async () => {
 afterEach(() => h.close());
 
 describe('saved scenarios (HW-501)', () => {
+  beforeEach(async () => {
+    for (const d of ['example.app', 'example.com']) {
+      await repo.addDomain('default', d);
+      await repo.markDomainVerified('default', d, 'dns');
+    }
+  });
+
   it('creates a run from a scenario by name, filling {{preview_url}}', async () => {
     await repo.saveScenario({
       name: 'signup',

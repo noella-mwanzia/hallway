@@ -1,6 +1,7 @@
 import type { Step } from '@hallway/shared';
 import { hallway } from '@/lib/hallway';
 import { frameKey, frames, runEvents, runState } from '@/lib/live';
+import { currentSession } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,6 +16,10 @@ const DONE = new Set(['succeeded', 'failed', 'cancelled']);
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
   const { repo } = await hallway();
+  const session = await currentSession();
+  if (!session) return new Response('Sign in first', { status: 401 });
+  if (!(await repo.getRunIn(session.workspace.id, id)))
+    return new Response('Not found', { status: 404 });
   const enc = new TextEncoder();
   let closed = false;
   req.signal.addEventListener('abort', () => (closed = true));

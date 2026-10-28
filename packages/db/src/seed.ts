@@ -1,7 +1,37 @@
 import type { Persona, Report } from '@hallway/shared';
+import { eq } from 'drizzle-orm';
+import { hashPassword } from './accounts';
 import type { Repo } from './repo';
+import { memberships, users } from './schema';
 
 export const EXAMPLE_RUN_ID = 'run-example-tasklet';
+/** Test credential for the seeded `default` workspace (local development and e2e only). */
+export const DEMO_ACCOUNT = {
+  email: 'demo@hallway.test',
+  password: 'hallway-demo-password',
+  name: 'Demo Owner',
+};
+
+/** The demo owner of the `default` workspace (which migration 0005 creates). Idempotent. */
+export async function seedDemoAccount(repo: Repo): Promise<void> {
+  const [u] = await repo.db.select().from(users).where(eq(users.email, DEMO_ACCOUNT.email));
+  const id =
+    u?.id ??
+    (
+      await repo.db
+        .insert(users)
+        .values({
+          email: DEMO_ACCOUNT.email,
+          name: DEMO_ACCOUNT.name,
+          passwordHash: hashPassword(DEMO_ACCOUNT.password),
+        })
+        .returning()
+    )[0]!.id;
+  await repo.db
+    .insert(memberships)
+    .values({ userId: id, workspaceId: 'default', role: 'owner' })
+    .onConflictDoNothing();
+}
 
 const base = (
   id: string,
@@ -29,6 +59,7 @@ const base = (
 
 /** One finished example run on demo-buggy, hand-written (not captured from a model). */
 export async function seedExample(repo: Repo, opts: { baseUrl?: string } = {}): Promise<string> {
+  await seedDemoAccount(repo);
   const url = opts.baseUrl ?? 'http://localhost:4100/';
   if (await repo.getRun(EXAMPLE_RUN_ID)) return EXAMPLE_RUN_ID;
   const app = await repo.createApp({

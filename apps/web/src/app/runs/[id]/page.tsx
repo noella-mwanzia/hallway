@@ -8,13 +8,15 @@ import { runState } from '@/lib/live';
 import LiveRun from '../live-run';
 import Comparison from './comparison';
 import { OutcomeBadge, SeverityBadge, StatusBadge } from '../../badges';
+import { requireSession } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
 
 export default async function RunPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { repo } = await hallway();
-  const found = await repo.getRun(id);
+  const { workspace } = await requireSession();
+  const found = await repo.getRunIn(workspace.id, id);
   if (!found) notFound();
   const { run, personas } = found;
   const report = run.report ? Report.parse(run.report) : undefined;

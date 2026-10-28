@@ -2,12 +2,14 @@ import Link from 'next/link';
 import { hallway } from '@/lib/hallway';
 import { fmtDate, fmtDuration, fmtUsd } from '@/lib/format';
 import { StatusBadge } from '../badges';
+import { requireSession } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
 
 export default async function RunsPage() {
   const { repo } = await hallway();
-  const runs = await repo.listRuns(100);
+  const { workspace } = await requireSession();
+  const runs = await repo.listRuns(100, workspace.id);
   return (
     <section>
       <div className="row" style={{ justifyContent: 'space-between' }}>

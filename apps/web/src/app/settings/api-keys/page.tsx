@@ -2,12 +2,14 @@ import { hallway } from '@/lib/hallway';
 import { fmtDate } from '@/lib/format';
 import { revokeKey } from './actions';
 import CreateKey from './create-key';
+import { requireSession } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
 
 export default async function ApiKeysPage() {
   const { repo } = await hallway();
-  const keys = await repo.listApiKeys();
+  const { workspace } = await requireSession();
+  const keys = await repo.listApiKeys(workspace.id);
   return (
     <section>
       <h1>API keys</h1>

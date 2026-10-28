@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { hallway } from '@/lib/hallway';
 import Replay, { type ReplayStep } from './replay';
+import { requireSession } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,6 +16,8 @@ export default async function ReplayPage({
   const { id, persona } = await params;
   const { step } = await searchParams;
   const { repo, store } = await hallway();
+  const { workspace } = await requireSession();
+  if (!(await repo.getRunIn(workspace.id, id))) notFound();
   const row = await repo.personaFor(id, decodeURIComponent(persona));
   if (!row) notFound();
   const rows = await repo.stepsFor(row.id);

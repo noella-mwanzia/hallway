@@ -1,6 +1,7 @@
 import { createModelClient, ModelSynthesizer } from '@hallway/agent';
 import { openDb, Repo } from '@hallway/db';
 import { artifactStoreFromEnv } from '@hallway/storage';
+import { createLogger } from '../observe';
 import type { JobDeps } from '../tasks';
 
 /**
@@ -18,6 +19,10 @@ export function workerDeps(): Promise<JobDeps> {
       rootDir: '/tmp/hallway-runs',
       modelFor: () => createModelClient(),
       synthesizer: new ModelSynthesizer(createModelClient()),
+      // JSON logs go to Trigger.dev's log view. Error tracking: add `@sentry/node`, call
+      // `Sentry.init({ dsn: process.env.SENTRY_DSN })` and pass `errors: sentryTracker(Sentry)`
+      // (owner inbox: accounts).
+      log: createLogger(),
     };
   })();
   return deps;

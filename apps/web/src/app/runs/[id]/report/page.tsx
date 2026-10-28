@@ -4,6 +4,7 @@ import { IssueCategory, Report, Severity } from '@hallway/shared';
 import { hallway } from '@/lib/hallway';
 import { fmtUsd } from '@/lib/format';
 import { OutcomeBadge, SeverityBadge } from '../../../badges';
+import { requireSession } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,7 +20,8 @@ export default async function ReportPage({
   const { id } = await params;
   const filter = await searchParams;
   const { repo, store } = await hallway();
-  const found = await repo.getRun(id);
+  const { workspace } = await requireSession();
+  const found = await repo.getRunIn(workspace.id, id);
   if (!found) notFound();
   if (!found.run.report) {
     return (

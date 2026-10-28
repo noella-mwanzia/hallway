@@ -31,17 +31,19 @@ export async function compareRun(
   const scenario = found.run.scenarioName;
   let baselineRunId =
     opts.baselineRunId ??
-    (scenario ? ((await repo.getScenario(scenario))?.baselineRunId ?? null) : null);
+    (scenario
+      ? ((await repo.getScenario(scenario, found.run.workspaceId))?.baselineRunId ?? null)
+      : null);
   if (baselineRunId === runId) baselineRunId = null;
   const issuesOf = async (id: string) => {
-    const r = await repo.getRun(id);
+    const r = await repo.getRunIn(found.run.workspaceId, id);
     if (!r?.run.report) return [];
     const raw = await repo.runIssues(id);
     return Report.parse(r.run.report).issues.map((m) => comparable(m, raw));
   };
   const current = await issuesOf(runId);
   const baseline = baselineRunId ? await issuesOf(baselineRunId) : [];
-  const dismissed = scenario ? await repo.listDismissals(scenario) : [];
+  const dismissed = scenario ? await repo.listDismissals(scenario, found.run.workspaceId) : [];
   const entries = await compareRuns(
     baseline,
     current,

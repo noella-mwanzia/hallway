@@ -4,6 +4,8 @@ import { Report } from '@hallway/shared';
 import type { ArtifactStore } from '@hallway/storage';
 import { compareRun } from './compare';
 import type { JobRunner } from './runner';
+import { CapError } from './caps';
+import { DomainError } from './domains';
 import { createScenarioRun, ScenarioError } from './scenario';
 
 /**
@@ -23,6 +25,8 @@ export interface ApiDeps {
   baseUrl: string;
   store?: ArtifactStore;
   tiebreaker?: Tiebreaker;
+  /** Allow localhost targets (local development only; never in production). */
+  allowLocalTargets?: boolean;
 }
 
 const json = (status: number, body: unknown) =>
@@ -50,12 +54,15 @@ export async function handleApi(req: Request, deps: ApiDeps): Promise<Response> 
       const vars = Object.fromEntries(
         Object.entries(body.vars ?? {}).filter(([, v]) => typeof v === 'string'),
       ) as Record<string, string>;
-      const { runId } = await createScenarioRun(deps.repo, parts[1]!, vars);
+      const { runId } = await createScenarioRun(deps.repo, parts[1]!, vars, {
+        workspaceId: key.workspaceId,
+        allowLocal: deps.allowLocalTargets ?? false,
+      });
       void deps.runner.trigger('run.orchestrate', { runId }).catch(() => undefined);
       return json(202, { runId, status: 'queued', links: links(deps.baseUrl, runId) });
     }
     if (req.method === 'GET' && parts[0] === 'runs' && parts.length === 2) {
-      const found = await deps.repo.getRun(parts[1]!);
+      const found = await deps.repo.getRunIn(key.workspaceId, parts[1]!);
       if (!found) return json(404, { error: 'No such run.' });
       const issues = await deps.repo.issuesFor(found.run.id);
       const report = found.run.report ? Report.parse(found.run.report) : null;
@@ -87,7 +94,7 @@ export async function handleApi(req: Request, deps: ApiDeps): Promise<Response> 
       parts.length === 3
     ) {
       const runId = parts[1]!;
-      const found = await deps.repo.getRun(runId);
+      const found = await deps.repo.getRunIn(key.workspaceId, runId);
       if (!found) return json(404, { error: 'No such run.' });
       if (!found.run.report)
         return json(409, {
@@ -134,6 +141,8 @@ export async function handleApi(req: Request, deps: ApiDeps): Promise<Response> 
     }
     return json(404, { error: `No route ${req.method} ${url.pathname}.` });
   } catch (e) {
+    if (e instanceof DomainError) return json(403, { error: e.message });
+    if (e instanceof CapError) return json(402, { error: e.message });
     if (e instanceof ScenarioError) return json(400, { error: e.message });
     return json(500, { error: 'Internal error.' });
   }

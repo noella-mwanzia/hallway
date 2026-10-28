@@ -73,7 +73,7 @@ describe('hallway run --scenario <name> through the public API (HW-501, HW-503)'
       rootDir: await mkdtemp(join(tmpdir(), 'hallway-scn-')),
       modelFor: () => new FakeModel(explorerScript({ maxActions: 3 })),
     });
-    const api = await serveApi({ repo, runner });
+    const api = await serveApi({ repo, runner, allowLocalTargets: true });
     const { key } = await repo.createApiKey('cli');
     let printed = '';
     const r = await scenarioCommand(

@@ -17,6 +17,8 @@ export interface DbHandle {
   kind: 'pglite' | 'postgres';
   migrate(): Promise<void>;
   close(): Promise<void>;
+  /** PGlite only: the whole database as a gzipped tarball (HW-608 backups). */
+  dump?(): Promise<Blob>;
 }
 
 export const DEFAULT_PGLITE_DIR = '.hallway/db';
@@ -36,7 +38,12 @@ export function migrationsFolder(): string {
  * (or in memory with `memory://`). Set DATABASE_URL to a postgres:// URL to use a hosted
  * Postgres such as Neon instead. Same schema and migrations either way.
  */
-export async function openDb(opts: { url?: string } = {}): Promise<DbHandle> {
+export async function openDb(
+  opts: {
+    url?: string;
+    /** PGlite only: start from this `dump()` (into an empty folder). */ loadDataDir?: Blob;
+  } = {},
+): Promise<DbHandle> {
   const url = opts.url ?? process.env.DATABASE_URL ?? '';
   if (/^postgres(ql)?:\/\//.test(url)) {
     const sqlClient = postgres(url, { max: 5 });
@@ -50,12 +57,13 @@ export async function openDb(opts: { url?: string } = {}): Promise<DbHandle> {
   }
   const dataDir = url === '' ? DEFAULT_PGLITE_DIR : url;
   if (!dataDir.startsWith('memory://')) mkdirSync(dataDir, { recursive: true });
-  const client = new PGlite(dataDir);
+  const client = new PGlite(dataDir, opts.loadDataDir ? { loadDataDir: opts.loadDataDir } : {});
   const db = drizzlePglite(client, { schema }) as unknown as HallwayDb;
   return {
     db,
     kind: 'pglite',
     migrate: () => migratePglite(db as never, { migrationsFolder: migrationsFolder() }),
     close: () => client.close(),
+    dump: async () => (await client.dumpDataDir('gzip')) as Blob,
   };
 }
