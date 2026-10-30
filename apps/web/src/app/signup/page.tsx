@@ -7,7 +7,7 @@ export default async function SignupPage({
 }) {
   const { next } = await searchParams;
   return (
-    <section>
+    <section className="auth">
       <h1>Create your account</h1>
       <p className="muted">
         You get your own workspace. Only test sites you own or are allowed to test.

@@ -15,8 +15,7 @@ export default function ThemeToggle() {
     localStorage.setItem('hallway-theme', theme);
   }, [theme]);
   return (
-    <label className="row" style={{ flexDirection: 'row', fontWeight: 400 }}>
-      <span className="muted">Theme</span>
+    <label className="theme-toggle">
       <select
         aria-label="Theme"
         value={theme}
