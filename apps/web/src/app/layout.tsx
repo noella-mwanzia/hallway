@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { hallway } from '@/lib/hallway';
 import { currentSession, isAdmin } from '@/lib/session';
 import { signOut, switchWorkspace } from './auth-actions';
+import NavLinks from './nav-links';
 import ThemeToggle from './theme-toggle';
 import './globals.css';
 
@@ -25,17 +26,19 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           </Link>
           <nav aria-label="Main">
             {s ? (
-              <>
-                <Link href="/runs">Runs</Link>
-                <Link href="/runs/new">New run</Link>
-                <Link href="/scenarios">Scenarios</Link>
-                <Link href="/personas">Personas</Link>
-                <Link href="/settings/api-keys">API keys</Link>
-                <Link href="/settings/domains">Domains</Link>
-                <Link href="/settings/usage">Usage</Link>
-                <Link href="/settings/team">Team</Link>
-                {isAdmin(s) ? <Link href="/admin">Admin</Link> : null}
-              </>
+              <NavLinks
+                links={[
+                  { href: '/runs', label: 'Runs' },
+                  { href: '/runs/new', label: 'New run' },
+                  { href: '/scenarios', label: 'Scenarios' },
+                  { href: '/personas', label: 'Personas' },
+                  { href: '/settings/api-keys', label: 'API keys' },
+                  { href: '/settings/domains', label: 'Domains' },
+                  { href: '/settings/usage', label: 'Usage' },
+                  { href: '/settings/team', label: 'Team' },
+                  ...(isAdmin(s) ? [{ href: '/admin', label: 'Admin' }] : []),
+                ]}
+              />
             ) : null}
           </nav>
           {s ? (
@@ -53,10 +56,16 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                     Switch
                   </button>
                 </form>
-              ) : (
-                <span className="muted">{s.workspace.name}</span>
-              )}
-              <span className="muted">{s.user.email}</span>
+              ) : null}
+              <span className="who" title={s.user.email}>
+                <span className="avatar" aria-hidden="true">
+                  {(s.user.name || s.user.email).slice(0, 1).toUpperCase()}
+                </span>
+                <span className="who-text">
+                  <strong>{s.user.name || s.user.email}</strong>
+                  <span className="muted">{s.workspace.name}</span>
+                </span>
+              </span>
               <form action={signOut}>
                 <button className="btn secondary" type="submit">
                   Sign out

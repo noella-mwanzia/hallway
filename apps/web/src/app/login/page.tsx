@@ -7,8 +7,9 @@ export default async function LoginPage({
 }) {
   const { next } = await searchParams;
   return (
-    <section>
-      <h1>Sign in</h1>
+    <section className="auth">
+      <h1>Welcome back</h1>
+      <p className="muted">Sign in to see your runs.</p>
       <AuthForm mode="login" {...(next ? { next } : {})} />
     </section>
   );

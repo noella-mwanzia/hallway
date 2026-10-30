@@ -132,7 +132,8 @@ function Tile({
         font: 'inherit',
         color: 'inherit',
         cursor: 'pointer',
-        borderColor: active ? 'var(--accent)' : undefined,
+        borderColor: active ? 'var(--brand-strong)' : undefined,
+        boxShadow: active ? '0 0 0 3px var(--brand)' : undefined,
       }}
     >
       <div className="row" style={{ justifyContent: 'space-between' }}>
@@ -141,23 +142,12 @@ function Tile({
           {p.outcome ? p.outcome.status.replace('_', ' ') : p.status}
         </span>
       </div>
-      <div
-        style={{
-          aspectRatio: '4 / 3',
-          background: 'var(--code)',
-          borderRadius: 6,
-          margin: '8px 0',
-          overflow: 'hidden',
-        }}
-      >
-        {shot ? (
-          <img
-            src={shot}
-            alt={`Live screen of ${p.name}`}
-            style={{ width: '100%', display: 'block' }}
-          />
-        ) : null}
-      </div>
+      {/* The live screen while the persona works; a finished tile just shows where it ended. */}
+      {shot || p.status === 'running' || p.status === 'queued' ? (
+        <div className="screen">
+          {shot ? <img src={shot} alt={`Live screen of ${p.name}`} /> : null}
+        </div>
+      ) : null}
       <div data-testid={`tile-step-${p.key}`}>
         {p.last ? (
           <>
